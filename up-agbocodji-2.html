@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UP Agbocodji 2</title>
+<style>
+
+
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#1f2a24; --sub:#5a6b62;
+    --accent:#1f7a4d; --accent-dark:#155c39; --line:#dfe6e1;
+    --g-col:#eaf6ee; --f-col:#fdeef1; --t-col:#eef2fb; --pct-col:#fff8e6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121815; --card:#1a231d; --ink:#e9efe9; --sub:#9db0a5;
+      --accent:#3fbf7f; --accent-dark:#2f9a67; --line:#2b382f;
+      --g-col:#16281d; --f-col:#2a1a20; --t-col:#182234; --pct-col:#2b260f;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121815; --card:#1a231d; --ink:#e9efe9; --sub:#9db0a5;
+    --accent:#3fbf7f; --accent-dark:#2f9a67; --line:#2b382f;
+    --g-col:#16281d; --f-col:#2a1a20; --t-col:#182234; --pct-col:#2b260f;
+  }
+  #printArea{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block; position:absolute; top:0; left:0; width:100%;}
+    @page{ size: A4 landscape; margin:9mm; }
+  }
+  .print-header{text-align:center; margin-bottom:8px; color:#000;}
+  .print-header div{font-size:11px;}
+  .print-header h3{margin:4px 0; font-size:14px; text-decoration:underline;}
+  .print-meta{display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; font-size:11px; margin:6px 0 10px; color:#000;}
+  table.print-table{width:100%; border-collapse:collapse; font-size:10px; color:#000;}
+  table.print-table th, table.print-table td{border:1px solid #000; padding:3px 4px; text-align:center;}
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:60px;
+  }
+  header{
+    padding:18px 16px 14px; background:linear-gradient(135deg,var(--accent-dark),var(--accent));
+    color:#fff;
+  }
+  header h1{margin:0 0 4px; font-size:1.25rem;}
+  header p{margin:0; font-size:.85rem; opacity:.9;}
+  .tabs{display:flex; gap:6px; padding:10px 16px 0; background:var(--bg);}
+  .tab-btn{
+    flex:1; padding:10px 6px; border:none; border-radius:10px 10px 0 0;
+    background:var(--line); color:var(--sub); font-weight:600; font-size:.9rem; cursor:pointer;
+  }
+  .tab-btn.active{background:var(--card); color:var(--accent);}
+  main{padding:14px 16px 40px; max-width:900px; margin:0 auto;}
+  .tabpage{display:none;}
+  .tabpage.active{display:block;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:14px; margin-bottom:14px;
+  }
+  .card h2{margin:0 0 10px; font-size:1rem; color:var(--accent);}
+  label{display:block; font-size:.8rem; color:var(--sub); margin-bottom:3px; margin-top:8px;}
+  input[type=text]{
+    width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font-size:.95rem;
+  }
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  details.grade{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    margin-bottom:10px; overflow:hidden;
+  }
+  details.grade summary{
+    padding:12px 14px; font-weight:700; cursor:pointer; color:var(--ink);
+    background:var(--bg); list-style:none; display:flex; justify-content:space-between; align-items:center;
+  }
+  details.grade summary::-webkit-details-marker{display:none;}
+  summary .chev{transition:transform .15s;}
+  details[open] summary .chev{transform:rotate(90deg);}
+  .grade-body{padding:10px 12px 14px;}
+  table.metrics{width:100%; border-collapse:collapse; font-size:.82rem;}
+  table.metrics th, table.metrics td{border:1px solid var(--line); padding:5px 4px; text-align:center;}
+  table.metrics th{background:var(--bg); font-weight:600; font-size:.72rem; color:var(--sub);}
+  table.metrics td.label{text-align:left; font-weight:600; font-size:.78rem; white-space:nowrap;}
+  table.metrics input{
+    width:44px; padding:4px 2px; border:1px solid var(--line); border-radius:5px;
+    background:var(--card); color:var(--ink); text-align:center; font-size:.8rem;
+  }
+  td.tcell{background:var(--t-col); font-weight:700;}
+  td.pctcell{background:var(--pct-col); font-weight:600; font-size:.75rem;}
+  th.gcol,td.gcell{background:var(--g-col);}
+  th.fcol,td.fcell{background:var(--f-col);}
+  .scroll-x{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .btn{
+    display:inline-block; padding:11px 16px; border:none; border-radius:9px;
+    background:var(--accent); color:#fff; font-weight:700; font-size:.9rem; cursor:pointer;
+    margin-top:8px; margin-right:6px;
+  }
+  .btn.secondary{background:var(--card); color:var(--accent); border:1px solid var(--accent);}
+  .btn.small{padding:7px 12px; font-size:.8rem;}
+  textarea{
+    width:100%; min-height:70px; border:1px solid var(--line); border-radius:8px;
+    padding:8px; font-family:monospace; font-size:.75rem; background:var(--bg); color:var(--ink);
+    resize:vertical;
+  }
+  .school-slot{border:1px dashed var(--line); border-radius:10px; padding:10px; margin-bottom:10px;}
+  .school-slot label{margin-top:0;}
+  .muted{color:var(--sub); font-size:.78rem;}
+  .total-row td{background:var(--t-col); font-weight:800;}
+  .pill{
+    display:inline-block; background:var(--g-col); color:var(--accent-dark); border-radius:20px;
+    padding:2px 10px; font-size:.72rem; font-weight:700; margin:2px 4px 2px 0;
+  }
+  .flexrow{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .copy-msg{font-size:.78rem; color:var(--accent); margin-left:6px;}
+
+
+  .top-nav{display:flex; gap:6px; padding:10px 16px 0; background:var(--bg);}
+  .top-nav button{
+    flex:1; padding:12px 6px; border:none; border-radius:10px 10px 0 0;
+    background:var(--line); color:var(--sub); font-weight:700; font-size:.9rem; cursor:pointer;
+  }
+  .top-nav button.active{background:var(--card); color:var(--accent);}
+  .page{display:none; padding:14px 16px 40px; max-width:900px; margin:0 auto;}
+  .page.active{display:block;}
+  .up-header{
+    padding:20px 16px 16px; background:linear-gradient(135deg,var(--accent-dark),var(--accent));
+    color:#fff; text-align:center;
+  }
+  .up-header h1{margin:0 0 4px; font-size:1.4rem; letter-spacing:.5px;}
+  .up-header p{margin:0; font-size:.85rem; opacity:.9;}
+  .fiche-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media (max-width:480px){ .fiche-grid{grid-template-columns:1fr;} }
+  .fiche-card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px;
+    cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:6px;
+    transition:transform .1s;
+  }
+  .fiche-card:active{transform:scale(.98);}
+  .fiche-card .ic{font-size:1.6rem;}
+  .fiche-card .ttl{font-weight:700; font-size:.88rem; color:var(--ink); line-height:1.25;}
+  .badge{display:inline-block; font-size:.68rem; font-weight:700; padding:2px 8px; border-radius:20px; width:fit-content;}
+  .badge.ready{background:var(--g-col); color:var(--accent-dark);}
+  .badge.soon{background:var(--f-col); color:#9a4a5a;}
+  .back-btn{
+    background:none; border:none; color:var(--accent); font-weight:700; font-size:.9rem;
+    cursor:pointer; padding:8px 0; margin-bottom:6px;
+  }
+  .school-card{border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; background:var(--card);}
+  .school-card h3{margin:0 0 8px; font-size:1rem; color:var(--accent);}
+  .member-row{display:flex; gap:6px; margin-bottom:6px; align-items:center;}
+  .member-row input{flex:1; padding:7px 8px; border:1px solid var(--line); border-radius:7px; background:var(--bg); color:var(--ink); font-size:.85rem;}
+  .icon-btn{
+    background:none; border:none; color:#c0392b; font-size:1.1rem; cursor:pointer; padding:4px 8px;
+  }
+  .remove-school-btn{background:none; border:1px solid #c0392b; color:#c0392b; border-radius:7px; padding:5px 10px; font-size:.78rem; cursor:pointer; float:right;}
+  .placeholder-box{text-align:center; padding:40px 16px;}
+  .placeholder-box .emoji{font-size:3rem; margin-bottom:10px;}
+
+
+
+  .view{display:none;}
+  .view.active{display:block;}
+  .up-header{
+    padding:22px 16px 18px; background:linear-gradient(135deg,var(--accent-dark),var(--accent));
+    color:#fff; text-align:center;
+  }
+  .up-header h1{margin:0 0 4px; font-size:1.3rem; letter-spacing:.3px;}
+  .quote{font-size:.82rem; opacity:.92; font-style:italic; margin-top:6px; padding:0 8px;}
+  main.wrap{padding:14px 16px 40px; max-width:900px; margin:0 auto;}
+  .person-card{
+    display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; margin-bottom:10px;
+  }
+  .avatar{width:48px; height:48px; border-radius:50%; object-fit:cover; background:var(--g-col); flex-shrink:0;}
+  .avatar-placeholder{
+    width:48px; height:48px; border-radius:50%; background:var(--g-col); display:flex; align-items:center;
+    justify-content:center; font-size:1.3rem; flex-shrink:0; color:var(--accent-dark);
+  }
+  .person-card .role{font-size:.72rem; color:var(--sub); text-transform:uppercase; letter-spacing:.4px;}
+  .person-card .pname{font-size:.95rem; font-weight:700;}
+  .member-list-item{
+    display:flex; justify-content:space-between; align-items:center; padding:9px 12px;
+    border-bottom:1px solid var(--line); font-size:.85rem;
+  }
+  .member-list-item:last-child{border-bottom:none;}
+  .member-list-item .mname{font-weight:600;}
+  .member-list-item .mmeta{font-size:.75rem; color:var(--sub);}
+  .space-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;}
+  .space-btn{
+    display:flex; flex-direction:column; align-items:center; gap:6px; padding:16px 6px;
+    border:1px solid var(--line); border-radius:12px; background:var(--card); cursor:pointer;
+    font-size:.85rem; font-weight:700; color:var(--ink);
+  }
+  .space-btn.selected{border-color:var(--accent); background:var(--g-col); color:var(--accent-dark);}
+  .space-btn .emoji{font-size:1.4rem;}
+  .dash-header{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 16px;
+    background:var(--card); border-bottom:1px solid var(--line);
+  }
+  .dash-header .lbl{font-size:.72rem; color:var(--sub);}
+  .dash-header .val{font-size:1rem; font-weight:800; color:var(--accent);}
+  .logout-btn{background:none; border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:.78rem; color:var(--sub); cursor:pointer;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .stat-card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center;}
+  .stat-card .n{font-size:1.5rem; font-weight:800; color:var(--accent-dark);}
+  .stat-card .l{font-size:.72rem; color:var(--sub); margin-top:2px;}
+  .action-row{display:flex; flex-direction:column; gap:8px; margin-bottom:16px;}
+  .action-btn{
+    display:flex; align-items:center; gap:10px; padding:13px 14px; border:1px solid var(--line);
+    border-radius:11px; background:var(--card); font-weight:700; font-size:.88rem; color:var(--ink); cursor:pointer;
+  }
+  .action-btn .emoji{font-size:1.2rem;}
+  .presence-row{
+    display:flex; justify-content:space-between; align-items:center; padding:10px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .presence-row:last-child{border-bottom:none;}
+  .presence-row .pinfo{font-size:.85rem;}
+  .presence-row .pinfo .sub{font-size:.72rem; color:var(--sub);}
+  .toggle-switch{
+    width:44px; height:26px; border-radius:20px; background:var(--line); position:relative; cursor:pointer;
+    flex-shrink:0; transition:background .15s;
+  }
+  .toggle-switch.on{background:var(--accent);}
+  .toggle-switch .knob{
+    width:20px; height:20px; border-radius:50%; background:#fff; position:absolute; top:3px; left:3px;
+    transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.2);
+  }
+  .toggle-switch.on .knob{left:21px;}
+  .photo-upload{display:flex; align-items:center; gap:10px; margin-top:6px;}
+  .photo-upload label.filebtn{
+    padding:8px 12px; border:1px solid var(--accent); color:var(--accent); border-radius:8px;
+    font-size:.78rem; font-weight:700; cursor:pointer;
+  }
+  .error-text{color:#c0392b; font-size:.8rem; margin-top:6px;}
+  .history-item{
+    display:flex; justify-content:space-between; align-items:center; padding:9px 12px;
+    border-bottom:1px solid var(--line); font-size:.82rem;
+  }
+  .history-item:last-child{border-bottom:none;}
+
+
+  .se-tabs{display:flex; gap:6px; margin:10px 0; flex-wrap:wrap;}
+  .se-tabs button{flex:1; min-width:56px; padding:10px 4px; border:none; border-radius:10px; background:var(--line); color:var(--sub); font-weight:700; font-size:.82rem; cursor:pointer;}
+  .se-tabs button.active{background:var(--accent); color:#fff;}
+  .se-table{width:100%; border-collapse:collapse; font-size:.74rem; min-width:780px;}
+  .se-table th,.se-table td{border:1px solid var(--line); padding:3px 2px; text-align:center;}
+  .se-table th{background:var(--bg); font-size:.64rem; color:var(--sub);}
+  .se-table td.lbl{text-align:left; font-weight:700; white-space:nowrap; padding:3px 6px;}
+  .se-table input{width:38px; padding:3px 1px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--ink); text-align:center; font-size:.74rem;}
+  .se-table input.txt{width:64px;}
+  .se-table input.bad{border-color:#c0392b; background:#fdecea; color:#8a1f11;}
+  .se-table td.calc{background:var(--t-col); font-weight:700;}
+  .se-table td.pct{background:var(--pct-col); font-weight:600;}
+  .se-table tr.total-row td{font-weight:800;}
+  .warnbox{background:#fdecea; color:#8a1f11; border:1px solid #e6b0aa; border-radius:10px; padding:10px 12px; font-size:.82rem; margin-bottom:10px;}
+  .okbox{background:var(--g-col); color:var(--accent-dark); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:.82rem; margin-bottom:10px;}
+
+  /* ===== Refonte design (maquette Figma) ===== */
+  :root{
+    --bg:#F7F5EF; --card:#FFFFFF; --ink:#1B2A22; --sub:#5F6F66;
+    --accent:#1F7A4D; --accent-dark:#0F4C34; --line:#E2E6DF; --g-col:#E4F3EA;
+    --gold:#F2B84B; --gold-soft:#FFF4D9; --blue:#2B5FA8; --blue-soft:#E6EEF9; --red:#C0392B; --red-soft:#FDECEA;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --gold-soft:#2b260f; --blue-soft:#182234; --red-soft:#2a1a1a; }
+  }
+  body{padding-bottom:40px;}
+  .eyebrow{font-size:.72rem; font-weight:800; letter-spacing:.14em; color:var(--accent);}
+  .eyebrow.gold{color:var(--gold);}
+  .home-login{background:var(--accent-dark); padding:24px 20px 24px;}
+  .login-title{margin:4px 0 14px; color:#fff; font-size:1.3rem;}
+  .login-card{background:#fff; color:#1B2A22; border-radius:16px; padding:16px; max-width:520px;}
+  .login-card label{color:#5F6F66; margin-top:10px;}
+  .login-card input{background:#fff; color:#1B2A22; border:1.5px solid #E2E6DF; border-radius:12px; padding:13px 14px; font-size:1rem;}
+  .login-card input.bigcaps{font-size:1.25rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase;}
+  input.bigcaps{font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:1.15rem;}
+  .pwd-wrap{position:relative;}
+  .pwd-wrap input{padding-right:46px;}
+  .eye-btn{position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; color:#5F6F66; padding:8px; cursor:pointer;}
+  .hint{font-size:.76rem; color:#5F6F66; margin:8px 0 2px; line-height:1.4;}
+  .home-body{padding-top:22px;}
+  .up-title{margin:4px 0 8px; font-size:2.1rem; line-height:1.1; letter-spacing:.01em;}
+  .lead{margin:0 0 16px; color:var(--sub); font-size:.98rem; line-height:1.5;}
+  .hero-art{width:100%; height:auto; display:block; margin-bottom:16px; border-radius:20px;}
+  .quote-card{background:var(--gold-soft); border-radius:16px; padding:18px 20px; margin-bottom:22px;}
+  .quote-card .qmark{font-size:2.6rem; font-weight:800; line-height:.8; color:var(--gold);}
+  .quote-card p{margin:6px 0 8px; font-size:1.02rem; font-weight:600; line-height:1.45;}
+  .quote-card span{font-size:.82rem; color:var(--sub);}
+  .sec-title{margin:6px 0 10px; font-size:1.1rem;}
+  .sec-title.small{font-size:.78rem; letter-spacing:.06em; color:var(--sub); margin:16px 0 8px;}
+  .mission-row{display:flex; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:10px; align-items:flex-start;}
+  .mission-row p{margin:2px 0 0; font-size:.82rem; color:var(--sub); line-height:1.4;}
+  .mission-row b{font-size:.95rem;}
+  .pastille{width:44px; height:44px; border-radius:50%; background:var(--g-col); color:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .home-foot{text-align:center; font-size:.76rem; color:var(--sub); margin-top:26px; line-height:1.6;}
+  .team-row{display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px;}
+  .team-row .role{font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--sub);}
+  .team-row .pname{font-weight:700; font-size:.95rem;}
+
+  .dash-top{background:var(--accent-dark); color:#fff; padding:18px 20px; display:flex; align-items:center; gap:12px;}
+  .dash-top .grow{flex:1; min-width:0;}
+  .dash-top .eyebrow{color:var(--gold);}
+  .dash-top .dtitle{font-size:1.35rem; font-weight:800; margin-top:2px; overflow-wrap:anywhere;}
+  .dash-top .dtitle.caps{letter-spacing:.03em; text-transform:uppercase; font-size:1.2rem;}
+  .dash-top .dsub{font-size:.76rem; opacity:.85; margin-top:2px;}
+  .icon-btn-w{background:none; border:none; color:#fff; padding:8px; cursor:pointer; border-radius:10px;}
+  .icon-btn-w:active{background:rgba(255,255,255,.15);}
+  .stat3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:6px;}
+  .stat3 div{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 6px; text-align:center;}
+  .stat3 b{display:block; font-size:1.5rem; color:var(--accent);}
+  .stat3 span{font-size:.72rem; color:var(--sub);}
+  .rowcard{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 14px; margin-bottom:10px; color:var(--ink); cursor:pointer; font-family:inherit;}
+  .rowcard:active{transform:scale(.99);}
+  .rowcard .pastille{width:40px; height:40px;}
+  .rowcard .pastille.gold{background:var(--gold-soft); color:#8a6410;}
+  .rowcard .rtxt{flex:1; min-width:0;}
+  .rowcard .rtxt b{display:block; font-size:.92rem;}
+  .rowcard .rtxt span{display:block; font-size:.76rem; color:var(--sub); margin-top:1px; line-height:1.35;}
+  .rowcard .chev{color:var(--sub); flex-shrink:0;}
+  .tag{display:inline-block; font-size:.68rem; font-weight:800; padding:3px 9px; border-radius:20px; white-space:nowrap; background:var(--g-col); color:var(--accent-dark);}
+  .tag.gold{background:var(--gold-soft); color:#7a5a10;}
+  .tag.red{background:var(--red-soft); color:var(--red);}
+  .tag.blue{background:var(--blue-soft); color:var(--blue);}
+  .grp-title{font-size:.74rem; font-weight:800; letter-spacing:.07em; color:var(--sub); margin:18px 0 8px;}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 12px;}
+  .panel-head h2{margin:0; font-size:1.25rem; color:var(--ink);}
+  .infobox{background:var(--gold-soft); border-radius:12px; padding:12px 14px; font-size:.84rem; line-height:1.45; margin-bottom:12px;}
+  textarea.area{width:100%; min-height:90px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font-family:inherit; font-size:.92rem; resize:vertical;}
+  textarea.area.tall{min-height:150px;}
+  .rules{margin:10px 0 4px; font-size:.82rem;}
+  .rules div{display:flex; gap:8px; align-items:center; margin:4px 0;}
+  .rules .ok{color:var(--accent);} .rules .ko{color:var(--red);}
+  .plist{background:var(--card); border:1px solid var(--line); border-radius:14px; margin-top:12px; overflow:hidden;}
+  .banner{border-radius:12px; padding:11px 13px; font-size:.82rem; line-height:1.4; margin-bottom:10px; display:flex; gap:10px; align-items:center;}
+  .banner.warn{background:var(--red-soft); color:var(--red);}
+  .banner.gold{background:var(--gold-soft); color:#6b4d0a;}
+  .banner button{margin-left:auto; flex-shrink:0; border:none; background:var(--accent); color:#fff; border-radius:8px; padding:7px 10px; font-weight:700; font-size:.76rem; cursor:pointer;}
+  .switch{width:46px; height:26px; border-radius:14px; background:var(--line); position:relative; cursor:pointer; flex-shrink:0; border:none; padding:0;}
+  .switch.on{background:var(--accent);}
+  .switch i{position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .15s;}
+  .switch.on i{left:23px;}
+  input[type=password], input[type=date], input[type=email]{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:.95rem; font-family:inherit;}
+  .login-card input, .login-card input[type=password]{width:100%; box-sizing:border-box; background:#fff; color:#1B2A22; border:1.5px solid #E2E6DF; border-radius:12px; padding:13px 14px; font-size:1rem;}
+  .login-card input.bigcaps{font-size:1.25rem;}
+  .pwd-wrap input{padding-right:46px;}
+  .rowcard .tag{margin-left:auto;}
+  select.sel{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font-size:.95rem; font-family:inherit;}
+  input[type=file]{font-size:.85rem; max-width:100%;}
+</style>
+</head>
+<body>
+
+<div class="view active" id="view-public">
+  <section class="home-login">
+    <div class="eyebrow gold">CONNEXION</div>
+    <h2 class="login-title">Accédez à votre espace</h2>
+    <div class="login-card">
+      <label for="loginNom">NOM</label>
+      <input type="text" id="loginNom" class="bigcaps" placeholder="NOM DE L'ÉCOLE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label for="loginMp">MP</label>
+      <div class="pwd-wrap">
+        <input type="password" id="loginMp" placeholder="Prénom du directeur + 2026" autocomplete="off">
+        <button type="button" class="eye-btn" id="togglePwd" aria-label="Afficher ou masquer le mot de passe">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="hint">Au départ : prénom du directeur suivi de 2026. RUP, Co-RUP et Secrétaire : NOM = RUP, CORUP ou SECRETAIRE.</div>
+      <div class="error-text" id="loginError"></div>
+      <button class="btn" id="btnLogin" style="width:100%; margin:6px 0 0;">Se connecter</button>
+    </div>
+  </section>
+
+  <main class="wrap home-body">
+    <div class="eyebrow">UNITÉ PÉDAGOGIQUE</div>
+    <h1 class="up-title">UP AGBOCODJI 2</h1>
+    <p class="lead">Bienvenue sur le portail de notre unité pédagogique : un espace commun pour partager, évaluer et progresser ensemble.</p>
+
+    <svg class="hero-art" viewBox="0 0 342 190" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration d'une école">
+      <rect width="342" height="190" rx="20" fill="#E4F3EA"/>
+      <circle cx="288" cy="46" r="26" fill="#F2B84B"/>
+      <ellipse cx="62" cy="42" rx="30" ry="10" fill="#FFFFFF"/><ellipse cx="86" cy="34" rx="22" ry="9" fill="#FFFFFF"/>
+      <path d="M0 152H342V170a20 20 0 0 1-20 20H20a20 20 0 0 1-20-20z" fill="#1F7A4D"/>
+      <polygon points="84,88 171,48 258,88" fill="#0F4C34"/>
+      <rect x="96" y="88" width="150" height="64" fill="#FFF4D9"/>
+      <rect x="159" y="116" width="26" height="36" rx="3" fill="#0F4C34"/>
+      <rect x="112" y="102" width="26" height="22" rx="3" fill="#2B5FA8"/><rect x="204" y="102" width="26" height="22" rx="3" fill="#2B5FA8"/>
+      <rect x="170" y="22" width="3" height="28" fill="#0F4C34"/><polygon points="173,22 195,29 173,36" fill="#F2B84B"/>
+      <rect x="46" y="128" width="8" height="26" rx="2" fill="#7A5230"/><circle cx="50" cy="116" r="24" fill="#4FA877"/>
+      <rect x="272" y="140" width="46" height="9" rx="2" fill="#2B5FA8"/><rect x="276" y="131" width="40" height="9" rx="2" fill="#F2B84B"/><rect x="270" y="122" width="44" height="9" rx="2" fill="#C0392B"/>
+    </svg>
+
+    <div class="quote-card">
+      <div class="qmark">“</div>
+      <p>L'éducation est l'arme la plus puissante que vous puissiez utiliser pour changer le monde.</p>
+      <span>— Nelson Mandela</span>
+    </div>
+
+    <h3 class="sec-title">Notre mission</h3>
+    <div class="mission">
+      <div class="mission-row"><div class="pastille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div><b>Apprendre ensemble</b><p>Partager nos pratiques de classe et harmoniser nos évaluations.</p></div></div>
+      <div class="mission-row"><div class="pastille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></div><div><b>Évaluer pour progresser</b><p>Suivre les résultats de chaque étape et renforcer ce qui doit l'être.</p></div></div>
+      <div class="mission-row"><div class="pastille"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div><div><b>Former des citoyens</b><p>Accompagner chaque élève vers la réussite, de l'école à la vie.</p></div></div>
+    </div>
+
+    <div id="homeTeam"></div>
+
+    <div class="home-foot">UP Agbocodji 2 · Circonscription scolaire d'Abomey-Calavi 5<br>Portail privé — accès réservé aux membres de l'UP</div>
+  </main>
+</div>
+
+<div class="view" id="view-dashboard">
+  <div class="dash-top" id="dashTop"></div>
+  <main class="wrap" id="dashboardContent"></main>
+</div>
+
+<div class="view" id="view-fiche-detail">
+  <main class="wrap">
+
+    <button class="back-btn" id="ficheBackTarget">← Retour</button>
+
+    <div id="fiche-diagnostique" class="fiche-content" style="display:none;">
+<header>
+  <h1>📋 Synthèse Évaluation Diagnostique</h1>
+  <p>Chaque école remplit sa fiche, génère son code, puis le code est collé dans l'onglet Synthèse.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="saisie">✏️ Ma fiche</button>
+  <button class="tab-btn" data-tab="synthese">📊 Synthèse</button>
+</div>
+
+<main>
+
+  <!-- ===================== SAISIE ===================== -->
+  <div class="tabpage active" id="tab-saisie">
+
+    <div class="card">
+      <h2>Identification</h2>
+      <div class="grid2">
+        <div>
+          <label>Nom de l'école</label>
+          <input type="text" id="ecoleNom" placeholder="Ex : EPP Exemple A">
+        </div>
+        <div>
+          <label>Année scolaire</label>
+          <input type="text" id="anneeScolaire" placeholder="Ex : 2026-2027">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Circonscription scolaire</label>
+          <input type="text" id="circonscription" placeholder="">
+        </div>
+        <div>
+          <label>Ministère / EPP</label>
+          <input type="text" id="epp" placeholder="Ex : EPP">
+        </div>
+      </div>
+    </div>
+
+    <div id="gradesContainer"></div>
+
+    <div class="card">
+      <h2>Total (calculé automatiquement)</h2>
+      <div class="scroll-x">
+        <table class="metrics" id="totalTable"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1️⃣ Générer mon code</h2>
+      <p class="muted">Cliquez pour générer un code résumant votre fiche. Envoyez-le (WhatsApp, SMS…) à la personne qui fait la synthèse.</p>
+      <button class="btn" id="btnGenerate">Générer le code de ma fiche</button>
+      <span class="copy-msg" id="copyMsg"></span>
+      <textarea id="codeOutput" readonly placeholder="Le code apparaîtra ici…"></textarea>
+      <button class="btn small secondary" id="btnCopy">Copier le code</button>
+    </div>
+
+    <div class="card">
+      <h2>📄 Exporter en PDF</h2>
+      <p class="muted">Génère un PDF au format de la fiche papier (à imprimer et déposer).</p>
+      <button class="btn secondary" id="btnPreviewSaisiePdf">👁️ Aperçu</button>
+      <button class="btn secondary" id="btnExportSaisiePdf">Télécharger en PDF</button>
+    </div>
+
+    <div class="card">
+      <h2>2️⃣ Reprendre une fiche (optionnel)</h2>
+      <p class="muted">Pour continuer une fiche déjà commencée : collez son code ici puis chargez-le.</p>
+      <textarea id="codeInputLoad" placeholder="Collez ici un code déjà généré…"></textarea>
+      <button class="btn small secondary" id="btnLoad">Charger ce code</button>
+    </div>
+  </div>
+
+  <!-- ===================== SYNTHESE ===================== -->
+  <div class="tabpage" id="tab-synthese">
+    <div class="card">
+      <h2>Coller les codes des écoles</h2>
+      <p class="muted">Collez le code envoyé par chaque école. Ajoutez des cases si besoin.</p>
+      <div id="slotsContainer"></div>
+      <button class="btn small secondary" id="btnAddSlot">+ Ajouter une école</button>
+      <br>
+      <button class="btn" id="btnCompute">Calculer la synthèse</button>
+    </div>
+
+    <div id="syntheseResult"></div>
+  </div>
+
+</main>
+
+<div id="pdfModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:999; align-items:center; justify-content:center; flex-direction:column;">
+  <div style="background:var(--card); width:96%; height:90%; border-radius:10px; overflow:hidden; display:flex; flex-direction:column;">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--bg); border-bottom:1px solid var(--line);">
+      <strong style="font-size:.9rem;">Aperçu du PDF</strong>
+      <div>
+        <button class="btn small" id="btnPdfDownloadFromPreview">Télécharger</button>
+        <button class="btn small secondary" id="btnPdfClosePreview">Fermer</button>
+      </div>
+    </div>
+    <iframe id="pdfPreviewFrame" style="flex:1; border:none; width:100%;"></iframe>
+  </div>
+</div>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+const GRADES = ["CP","CE1","CE2","CM1","CM2"];
+const METRICS = [
+  {key:"inscrits", label:"Inscrits", pct:false},
+  {key:"compose",  label:"Ont composé", pct:false},
+  {key:"expEcr",   label:"Expression écrite (seuil atteint)", pct:true},
+  {key:"lecture",  label:"Lecture (seuil atteint)", pct:true},
+  {key:"dictee",   label:"Dictée (seuil atteint)", pct:true},
+  {key:"math",     label:"Mathématiques (seuil atteint)", pct:true},
+  {key:"moyenne",  label:"Moyenne générale (seuil atteint)", pct:true},
+];
+
+function emptyGradeData(){
+  const o = {};
+  METRICS.forEach(m => o[m.key] = {g:"", f:""});
+  return o;
+}
+function emptySchoolData(){
+  const grades = {};
+  GRADES.forEach(g => grades[g] = emptyGradeData());
+  return {nom:"", annee:"", circonscription:"", epp:"", grades};
+}
+
+function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function pctStr(num_, den){ if(!den) return "-"; const x = Math.round(num_/den*10000)/100; return (Number.isInteger(x) ? String(x) : String(x).replace(".", ",")) + "%"; }
+
+// ---------- Build Saisie form ----------
+const gradesContainer = document.getElementById("gradesContainer");
+GRADES.forEach((grade, idx) => {
+  const det = document.createElement("details");
+  det.className = "grade";
+  det.open = idx === 0;
+  det.innerHTML = `
+    <summary>${grade} <span class="chev">▶</span></summary>
+    <div class="grade-body">
+      <div class="scroll-x">
+        <table class="metrics" id="table_${grade}"></table>
+      </div>
+    </div>`;
+  gradesContainer.appendChild(det);
+});
+
+function buildMetricsTableHTML(grade, prefix){
+  let head = `<tr><th class="label">Élément</th><th class="gcol">G</th><th class="fcol">F</th><th>T</th><th>%G</th><th>%F</th><th>%T</th></tr>`;
+  let rows = "";
+  METRICS.forEach(m => {
+    rows += `<tr>
+      <td class="label">${m.label}</td>
+      <td class="gcell"><input type="text" inputmode="numeric" id="${prefix}_${grade}_${m.key}_g"></td>
+      <td class="fcell"><input type="text" inputmode="numeric" id="${prefix}_${grade}_${m.key}_f"></td>
+      <td class="tcell" id="${prefix}_${grade}_${m.key}_t">0</td>
+      <td class="pctcell" id="${prefix}_${grade}_${m.key}_pg">${m.pct?"-":""}</td>
+      <td class="pctcell" id="${prefix}_${grade}_${m.key}_pf">${m.pct?"-":""}</td>
+      <td class="pctcell" id="${prefix}_${grade}_${m.key}_pt">${m.pct?"-":""}</td>
+    </tr>`;
+  });
+  return head + rows;
+}
+
+GRADES.forEach(grade => {
+  document.getElementById(`table_${grade}`).innerHTML = buildMetricsTableHTML(grade, "f");
+});
+
+function recalcGrade(grade){
+  const composeG = num(document.getElementById(`f_${grade}_compose_g`).value);
+  const composeF = num(document.getElementById(`f_${grade}_compose_f`).value);
+  const composeT = composeG + composeF;
+  METRICS.forEach(m => {
+    const g = num(document.getElementById(`f_${grade}_${m.key}_g`).value);
+    const f = num(document.getElementById(`f_${grade}_${m.key}_f`).value);
+    const t = g + f;
+    document.getElementById(`f_${grade}_${m.key}_t`).textContent = t;
+    if(m.pct){
+      document.getElementById(`f_${grade}_${m.key}_pg`).textContent = pctStr(g, composeG);
+      document.getElementById(`f_${grade}_${m.key}_pf`).textContent = pctStr(f, composeF);
+      document.getElementById(`f_${grade}_${m.key}_pt`).textContent = pctStr(t, composeT);
+    }
+  });
+  recalcTotal();
+  saveDraft();
+}
+
+GRADES.forEach(grade => {
+  METRICS.forEach(m => {
+    ["g","f"].forEach(suf => {
+      document.getElementById(`f_${grade}_${m.key}_${suf}`).addEventListener("input", () => recalcGrade(grade));
+    });
+  });
+});
+
+const totalTable = document.getElementById("totalTable");
+totalTable.innerHTML = `<tr><th class="label">Élément</th><th class="gcol">G</th><th class="fcol">F</th><th>T</th><th>%G</th><th>%F</th><th>%T</th></tr>` +
+  METRICS.map(m => `<tr class="total-row">
+    <td class="label">${m.label}</td>
+    <td class="gcell" id="tot_${m.key}_g">0</td>
+    <td class="fcell" id="tot_${m.key}_f">0</td>
+    <td id="tot_${m.key}_t">0</td>
+    <td id="tot_${m.key}_pg">${m.pct?"-":""}</td>
+    <td id="tot_${m.key}_pf">${m.pct?"-":""}</td>
+    <td id="tot_${m.key}_pt">${m.pct?"-":""}</td>
+  </tr>`).join("");
+
+function recalcTotal(){
+  let composeG=0, composeF=0;
+  const sums = {};
+  METRICS.forEach(m => sums[m.key] = {g:0,f:0});
+  GRADES.forEach(grade => {
+    METRICS.forEach(m => {
+      sums[m.key].g += num(document.getElementById(`f_${grade}_${m.key}_g`).value);
+      sums[m.key].f += num(document.getElementById(`f_${grade}_${m.key}_f`).value);
+    });
+  });
+  composeG = sums.compose.g; composeF = sums.compose.f;
+  const composeT = composeG + composeF;
+  METRICS.forEach(m => {
+    const g = sums[m.key].g, f = sums[m.key].f, t = g+f;
+    document.getElementById(`tot_${m.key}_g`).textContent = g;
+    document.getElementById(`tot_${m.key}_f`).textContent = f;
+    document.getElementById(`tot_${m.key}_t`).textContent = t;
+    if(m.pct){
+      document.getElementById(`tot_${m.key}_pg`).textContent = pctStr(g, composeG);
+      document.getElementById(`tot_${m.key}_pf`).textContent = pctStr(f, composeF);
+      document.getElementById(`tot_${m.key}_pt`).textContent = pctStr(t, composeT);
+    }
+  });
+}
+
+// ---------- collect / populate ----------
+function collectSchoolData(){
+  const data = emptySchoolData();
+  data.nom = document.getElementById("ecoleNom").value;
+  data.annee = document.getElementById("anneeScolaire").value;
+  data.circonscription = document.getElementById("circonscription").value;
+  data.epp = document.getElementById("epp").value;
+  GRADES.forEach(grade => {
+    METRICS.forEach(m => {
+      data.grades[grade][m.key] = {
+        g: document.getElementById(`f_${grade}_${m.key}_g`).value,
+        f: document.getElementById(`f_${grade}_${m.key}_f`).value
+      };
+    });
+  });
+  return data;
+}
+function populateSchoolData(data){
+  document.getElementById("ecoleNom").value = data.nom || "";
+  document.getElementById("anneeScolaire").value = data.annee || "";
+  document.getElementById("circonscription").value = data.circonscription || "";
+  document.getElementById("epp").value = data.epp || "";
+  GRADES.forEach(grade => {
+    METRICS.forEach(m => {
+      const cell = (data.grades && data.grades[grade] && data.grades[grade][m.key]) || {g:"",f:""};
+      document.getElementById(`f_${grade}_${m.key}_g`).value = cell.g || "";
+      document.getElementById(`f_${grade}_${m.key}_f`).value = cell.f || "";
+    });
+    recalcGrade(grade);
+  });
+}
+
+function encodeData(data){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function decodeData(code){
+  return JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+}
+
+// ---------- draft autosave ----------
+function saveDraft(){
+  try{
+    localStorage.setItem("diag_draft", JSON.stringify(collectSchoolData()));
+  }catch(e){}
+}
+function loadDraft(){
+  try{
+    const raw = localStorage.getItem("diag_draft");
+    if(raw){ populateSchoolData(JSON.parse(raw)); }
+  }catch(e){}
+}
+["ecoleNom","anneeScolaire","circonscription","epp"].forEach(id => {
+  document.getElementById(id).addEventListener("input", saveDraft);
+});
+loadDraft();
+recalcTotal();
+
+// ---------- generate / copy / load code ----------
+document.getElementById("btnGenerate").addEventListener("click", () => {
+  const data = collectSchoolData();
+  if(!data.nom.trim()){
+    alert("Merci d'indiquer le nom de l'école avant de générer le code.");
+    return;
+  }
+  document.getElementById("codeOutput").value = encodeData(data);
+  document.getElementById("copyMsg").textContent = "";
+});
+
+document.getElementById("btnCopy").addEventListener("click", () => {
+  const ta = document.getElementById("codeOutput");
+  if(!ta.value){ alert("Générez d'abord le code."); return; }
+  ta.select();
+  ta.setSelectionRange(0, 999999);
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(() => {
+      document.getElementById("copyMsg").textContent = "Copié ✓";
+    }).catch(() => {
+      document.getElementById("copyMsg").textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement";
+    });
+  } else {
+    document.getElementById("copyMsg").textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement";
+  }
+});
+
+document.getElementById("btnLoad").addEventListener("click", () => {
+  const code = document.getElementById("codeInputLoad").value;
+  if(!code.trim()){ alert("Collez un code d'abord."); return; }
+  try{
+    const data = decodeData(code);
+    populateSchoolData(data);
+    alert("Fiche chargée.");
+  }catch(e){
+    alert("Ce code est illisible. Vérifiez qu'il a été copié en entier.");
+  }
+});
+
+// ---------- tabs ----------
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tabpage").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// ---------- Synthese ----------
+const slotsContainer = document.getElementById("slotsContainer");
+let slotCount = 0;
+function addSlot(){
+  slotCount++;
+  const div = document.createElement("div");
+  div.className = "school-slot";
+  div.innerHTML = `<label>École ${slotCount}</label><textarea class="slotCode" placeholder="Collez ici le code de l'école ${slotCount}"></textarea>`;
+  slotsContainer.appendChild(div);
+}
+for(let i=0;i<4;i++) addSlot();
+document.getElementById("btnAddSlot").addEventListener("click", addSlot);
+
+document.getElementById("btnCompute").addEventListener("click", () => {
+  const codes = Array.from(document.querySelectorAll(".slotCode")).map(t => t.value.trim()).filter(Boolean);
+  if(codes.length === 0){
+    alert("Collez au moins un code d'école.");
+    return;
+  }
+  const schools = [];
+  const errors = [];
+  codes.forEach((c, i) => {
+    try{ schools.push(decodeData(c)); }
+    catch(e){ errors.push(i+1); }
+  });
+  if(errors.length){
+    alert("Codes illisibles pour la/les case(s) : " + errors.join(", ") + ". Vérifiez qu'ils ont été copiés en entier.");
+  }
+  if(schools.length === 0) return;
+  renderSynthese(schools);
+});
+
+function renderSynthese(schools){
+  // aggregate per grade
+  const agg = {};
+  GRADES.forEach(grade => {
+    agg[grade] = {};
+    METRICS.forEach(m => agg[grade][m.key] = {g:0,f:0});
+  });
+  schools.forEach(s => {
+    GRADES.forEach(grade => {
+      METRICS.forEach(m => {
+        const cell = (s.grades && s.grades[grade] && s.grades[grade][m.key]) || {g:0,f:0};
+        agg[grade][m.key].g += num(cell.g);
+        agg[grade][m.key].f += num(cell.f);
+      });
+    });
+  });
+
+  let html = `<div class="card">
+    <h2>Écoles incluses (${schools.length})</h2>
+    <div class="flexrow">${schools.map(s => `<span class="pill">${escapeHtml(s.nom || "Sans nom")}</span>`).join("")}</div>
+  </div>`;
+
+  GRADES.forEach(grade => {
+    const composeT = agg[grade].compose.g + agg[grade].compose.f;
+    html += `<div class="card"><h2>${grade}</h2><div class="scroll-x"><table class="metrics">
+      <tr><th class="label">Élément</th><th class="gcol">G</th><th class="fcol">F</th><th>T</th><th>%G</th><th>%F</th><th>%T</th></tr>`;
+    METRICS.forEach(m => {
+      const g = agg[grade][m.key].g, f = agg[grade][m.key].f, t = g+f;
+      const pg = m.pct ? pctStr(g, agg[grade].compose.g) : "";
+      const pf = m.pct ? pctStr(f, agg[grade].compose.f) : "";
+      const pt = m.pct ? pctStr(t, composeT) : "";
+      html += `<tr><td class="label">${m.label}</td><td class="gcell">${g}</td><td class="fcell">${f}</td><td class="tcell">${t}</td><td class="pctcell">${pg}</td><td class="pctcell">${pf}</td><td class="pctcell">${pt}</td></tr>`;
+    });
+    html += `</table></div></div>`;
+  });
+
+  // Grand total across grades
+  const gtotal = {};
+  METRICS.forEach(m => gtotal[m.key] = {g:0,f:0});
+  GRADES.forEach(grade => METRICS.forEach(m => {
+    gtotal[m.key].g += agg[grade][m.key].g;
+    gtotal[m.key].f += agg[grade][m.key].f;
+  }));
+  const gComposeT = gtotal.compose.g + gtotal.compose.f;
+  html += `<div class="card"><h2>Total général (toutes écoles, tous cours)</h2><div class="scroll-x"><table class="metrics">
+    <tr><th class="label">Élément</th><th class="gcol">G</th><th class="fcol">F</th><th>T</th><th>%G</th><th>%F</th><th>%T</th></tr>`;
+  METRICS.forEach(m => {
+    const g = gtotal[m.key].g, f = gtotal[m.key].f, t = g+f;
+    const pg = m.pct ? pctStr(g, gtotal.compose.g) : "";
+    const pf = m.pct ? pctStr(f, gtotal.compose.f) : "";
+    const pt = m.pct ? pctStr(t, gComposeT) : "";
+    html += `<tr class="total-row"><td class="label">${m.label}</td><td class="gcell">${g}</td><td class="fcell">${f}</td><td class="tcell">${t}</td><td class="pctcell">${pg}</td><td class="pctcell">${pf}</td><td class="pctcell">${pt}</td></tr>`;
+  });
+  html += `</table></div>
+    <button class="btn small secondary" id="btnCopyTable">Copier le tableau (pour Excel)</button>
+    <span class="copy-msg" id="copyMsg2"></span>
+    <br>
+    <button class="btn secondary" id="btnPreviewSynthesePdf">👁️ Aperçu PDF</button>
+    <button class="btn secondary" id="btnExportSynthesePdf">📄 Télécharger la synthèse en PDF</button>
+  </div>`;
+
+  document.getElementById("syntheseResult").innerHTML = html;
+  lastAgg = agg;
+  lastSchools = schools;
+  document.getElementById("btnExportSynthesePdf").addEventListener("click", exportSynthesePdf);
+  document.getElementById("btnPreviewSynthesePdf").addEventListener("click", previewSynthesePdf);
+
+  document.getElementById("btnCopyTable").addEventListener("click", () => {
+    let tsv = "Cours\tÉlément\tG\tF\tT\t%G\t%F\t%T\n";
+    GRADES.forEach(grade => {
+      const composeT = agg[grade].compose.g + agg[grade].compose.f;
+      METRICS.forEach(m => {
+        const g = agg[grade][m.key].g, f = agg[grade][m.key].f, t = g+f;
+        const pg = m.pct ? pctStr(g, agg[grade].compose.g) : "";
+        const pf = m.pct ? pctStr(f, agg[grade].compose.f) : "";
+        const pt = m.pct ? pctStr(t, composeT) : "";
+        tsv += `${grade}\t${m.label}\t${g}\t${f}\t${t}\t${pg}\t${pf}\t${pt}\n`;
+      });
+    });
+    tsv += `TOTAL\t--\t--\t--\t--\t--\t--\t--\n`;
+    METRICS.forEach(m => {
+      const g = gtotal[m.key].g, f = gtotal[m.key].f, t = g+f;
+      const pg = m.pct ? pctStr(g, gtotal.compose.g) : "";
+      const pf = m.pct ? pctStr(f, gtotal.compose.f) : "";
+      const pt = m.pct ? pctStr(t, gComposeT) : "";
+      tsv += `TOTAL\t${m.label}\t${g}\t${f}\t${t}\t${pg}\t${pf}\t${pt}\n`;
+    });
+    const helper = document.createElement("textarea");
+    helper.value = tsv;
+    document.body.appendChild(helper);
+    helper.select();
+    let ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(helper);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(tsv).then(() => {
+        document.getElementById("copyMsg2").textContent = "Copié ✓ — collez dans Excel";
+      }).catch(() => {
+        document.getElementById("copyMsg2").textContent = ok ? "Copié ✓" : "Copie impossible ici";
+      });
+    } else {
+      document.getElementById("copyMsg2").textContent = ok ? "Copié ✓" : "Copie impossible ici";
+    }
+  });
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+// ---------- PDF export (reproduit la mise en page de la fiche papier) ----------
+let lastAgg = null, lastSchools = null;
+
+function processDataToRows(gradesObj){
+  const totals = {};
+  METRICS.forEach(m => totals[m.key] = {g:0,f:0});
+  const rows = [];
+  GRADES.forEach(grade => {
+    const gd = gradesObj[grade] || {};
+    const composeG = num((gd.compose||{}).g), composeF = num((gd.compose||{}).f), composeT = composeG+composeF;
+    const row = [grade];
+    METRICS.forEach(m => {
+      const cell = gd[m.key] || {g:0,f:0};
+      const g = num(cell.g), f = num(cell.f), t = g+f;
+      totals[m.key].g += g; totals[m.key].f += f;
+      row.push(g, f, t);
+      if(m.pct){ row.push(pctStr(g,composeG), pctStr(f,composeF), pctStr(t,composeT)); }
+    });
+    rows.push(row);
+  });
+  const totComposeG = totals.compose.g, totComposeF = totals.compose.f, totComposeT = totComposeG+totComposeF;
+  const totalRow = ["TOTAL"];
+  METRICS.forEach(m => {
+    const g = totals[m.key].g, f = totals[m.key].f, t = g+f;
+    totalRow.push(g, f, t);
+    if(m.pct){ totalRow.push(pctStr(g,totComposeG), pctStr(f,totComposeF), pctStr(t,totComposeT)); }
+  });
+  rows.push(totalRow);
+  return rows;
+}
+
+function buildPdfDoc(meta, gradesObj, schoolsList){
+  if(!window.jspdf){ return null; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:"landscape", unit:"pt", format:"a4"});
+  const pw = doc.internal.pageSize.getWidth();
+  const marginX = 16;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text("MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE", marginX, 20);
+  doc.text("RÉPUBLIQUE DU BÉNIN", pw-marginX, 20, {align:"right"});
+
+  doc.setFontSize(7.5);
+  doc.text(`DIRECTION DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE D. ${meta.direction||""}`, marginX, 33);
+  doc.text(`CIRCONSCRIPTION SCOLAIRE DE : ${meta.circonscription||""}`, marginX, 45);
+
+  doc.setFontSize(12.5);
+  doc.text("Synthèse de l'évaluation diagnostique", pw/2, 63, {align:"center"});
+  const titleWidth = doc.getTextWidth("Synthèse de l'évaluation diagnostique");
+  doc.setLineWidth(0.7);
+  doc.line(pw/2 - titleWidth/2, 66, pw/2 + titleWidth/2, 66);
+
+  doc.setFontSize(8.5);
+  doc.text(`EPP : ${meta.epp||""}`, marginX, 80);
+  doc.text(`École : ${meta.ecoleNom||""}`, pw/2 - 50, 80);
+  doc.text(`Année scolaire : ${meta.annee||""}`, pw-marginX, 80, {align:"right"});
+
+  let startY = 92;
+  if(schoolsList && schoolsList.length){
+    doc.setFontSize(7);
+    const wrapped = doc.splitTextToSize("Écoles incluses : " + schoolsList.join(", "), pw-2*marginX);
+    doc.text(wrapped, marginX, startY);
+    startY += 10*wrapped.length + 5;
+  }
+
+  const groupLabels = ["Inscrits","Ont composé","Expr. Écrite","%","Lecture","%","Dictée","%","Math.","%","Moyenne","Pourcentage"];
+  const head = [
+    [
+      {content:"Cours", rowSpan:3},
+      {content:"", colSpan:6},
+      {content:"Ont atteint le seuil de réussite", colSpan:30}
+    ],
+    groupLabels.map(l => ({content:l, colSpan:3})),
+    Array(groupLabels.length*3).fill(0).map((_,i) => ["G","F","T"][i%3])
+  ];
+  const rows = processDataToRows(gradesObj);
+  const pageH = doc.internal.pageSize.getHeight();
+  const availableH = pageH - startY - 16;
+  const bodyRowH = Math.max(18, Math.floor((availableH - 60) / rows.length));
+
+  doc.autoTable({
+    head, body: rows, startY,
+    margin:{left:marginX, right:marginX, bottom:12},
+    styles:{fontSize:6.5, cellPadding:2, halign:"center", valign:"middle", lineColor:[120,120,120], lineWidth:0.4, minCellHeight:bodyRowH},
+    headStyles:{fillColor:[31,122,77], textColor:255, fontSize:6.5, minCellHeight:18},
+    columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:34, fontSize:7.5}},
+    theme:"grid",
+    didParseCell: function(data){
+      if(data.section === "body" && data.row.index === rows.length-1){
+        data.cell.styles.fontStyle = "bold";
+        data.cell.styles.fillColor = [238,242,251];
+      }
+    }
+  });
+
+  const safeName = (meta.ecoleNom || "fiche").replace(/[^a-z0-9]+/gi, "_").slice(0,40);
+  return { doc, filename: `${safeName}_evaluation_diagnostique.pdf` };
+}
+
+let currentPdfDoc = null, currentPdfFilename = "";
+function showPdfPreview(doc, filename){
+  currentPdfDoc = doc; currentPdfFilename = filename;
+  const url = doc.output("bloburl");
+  document.getElementById("pdfPreviewFrame").src = url;
+  document.getElementById("pdfModal").style.display = "flex";
+}
+function closePdfPreview(){
+  document.getElementById("pdfModal").style.display = "none";
+  document.getElementById("pdfPreviewFrame").src = "";
+}
+document.getElementById("btnPdfClosePreview").addEventListener("click", closePdfPreview);
+document.getElementById("btnPdfDownloadFromPreview").addEventListener("click", () => {
+  if(currentPdfDoc) currentPdfDoc.save(currentPdfFilename);
+});
+
+function exportPdf(meta, gradesObj, schoolsList){
+  const built = buildPdfDoc(meta, gradesObj, schoolsList);
+  if(!built){ alert("Le module PDF n'a pas pu se charger (vérifiez la connexion internet) — réessayez."); return; }
+  built.doc.save(built.filename);
+}
+function previewPdf(meta, gradesObj, schoolsList){
+  const built = buildPdfDoc(meta, gradesObj, schoolsList);
+  if(!built){ alert("Le module PDF n'a pas pu se charger (vérifiez la connexion internet) — réessayez."); return; }
+  showPdfPreview(built.doc, built.filename);
+}
+
+function exportSaisiePdf(){
+  const data = collectSchoolData();
+  if(!data.nom.trim()){
+    alert("Merci d'indiquer le nom de l'école avant d'exporter.");
+    return;
+  }
+  exportPdf({ecoleNom:data.nom, annee:data.annee, circonscription:data.circonscription, epp:data.epp}, data.grades);
+}
+function previewSaisiePdf(){
+  const data = collectSchoolData();
+  if(!data.nom.trim()){
+    alert("Merci d'indiquer le nom de l'école avant de prévisualiser.");
+    return;
+  }
+  previewPdf({ecoleNom:data.nom, annee:data.annee, circonscription:data.circonscription, epp:data.epp}, data.grades);
+}
+document.getElementById("btnExportSaisiePdf").addEventListener("click", exportSaisiePdf);
+document.getElementById("btnPreviewSaisiePdf").addEventListener("click", previewSaisiePdf);
+
+function exportSynthesePdf(){
+  if(!lastAgg){ alert("Calculez d'abord la synthèse."); return; }
+  const first = (lastSchools && lastSchools[0]) || {};
+  exportPdf({
+    ecoleNom: `SYNTHÈSE — ${lastSchools.length} école(s)`,
+    annee: first.annee || "",
+    circonscription: first.circonscription || "",
+    epp: first.epp || ""
+  }, lastAgg, lastSchools.map(s => s.nom || "?"));
+}
+function previewSynthesePdf(){
+  if(!lastAgg){ alert("Calculez d'abord la synthèse."); return; }
+  const first = (lastSchools && lastSchools[0]) || {};
+  previewPdf({
+    ecoleNom: `SYNTHÈSE — ${lastSchools.length} école(s)`,
+    annee: first.annee || "",
+    circonscription: first.circonscription || "",
+    epp: first.epp || ""
+  }, lastAgg, lastSchools.map(s => s.nom || "?"));
+}
+</script>
+    </div>
+
+    <div id="fiche-synthese-etape" class="fiche-content" style="display:none;">
+      <button class="back-btn" id="seBack" style="padding:0 0 10px;">← Retour au tableau de bord</button>
+
+      <div class="card">
+        <h2 id="seTitle">📊 Synthèse d'évaluation d'étape</h2>
+        <div class="grid2">
+          <div><label>Zone</label><input type="text" id="se-zone" placeholder="Zone"></div>
+          <div><label>UP</label><input type="text" id="se-up"></div>
+        </div>
+        <div class="grid2">
+          <div><label>École</label><input type="text" id="se-ecole" placeholder="Nom de l'école"></div>
+          <div><label>Année scolaire</label><input type="text" id="se-annee" placeholder="2026-2027"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Circonscription scolaire</label><input type="text" id="se-circ"></div>
+          <div><label>Lieu (en bas de la synthèse générale)</label><input type="text" id="se-lieu"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Date</label><input type="text" id="se-date" placeholder="ex : 12 décembre 2026"></div>
+          <div style="display:flex; align-items:flex-end;"><button class="btn small secondary" id="seBackupNow" style="margin:0; width:100%;">💾 Sauvegarder maintenant</button></div>
+        </div>
+        <p class="muted" id="seSaved" style="margin-top:8px;">Enregistrement automatique actif.</p>
+      </div>
+
+      <div class="se-tabs" id="seTabs">
+        <button data-tab="classes" class="active">Fiches par classe</button>
+        <button data-tab="ecole">Synthèse école</button>
+        <button data-tab="up">Synthèse UP</button>
+      </div>
+
+      <!-- Fiches par classe -->
+      <div id="se-p-classes">
+        <div class="se-tabs" id="seClassChips"></div>
+        <div class="card">
+          <h2 id="seClassTitle">Classe</h2>
+          <div class="grid2" style="max-width:360px;">
+            <div><label>Inscrits — Garçons (G)</label><input type="text" inputmode="numeric" id="se-ig"></div>
+            <div><label>Inscrits — Filles (F)</label><input type="text" inputmode="numeric" id="se-iff"></div>
+          </div>
+          <p class="muted" style="margin:6px 0 10px;">Total inscrits : <strong id="se-it">0</strong> — reporté automatiquement sur chaque ligne. Saisissez ensuite, pour chaque épreuve, ceux qui ont composé et ceux qui ont atteint le seuil de réussite (G et F). La maîtrise partielle, les totaux et les pourcentages se calculent seuls.</p>
+          <div class="scroll-x"><table class="se-table" id="seClassTable"></table></div>
+          <div style="margin-top:10px;">
+            <button class="btn secondary" id="seClassPreview">👁️ Aperçu PDF</button>
+            <button class="btn secondary" id="seClassPdf">📄 Télécharger PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Synthèse école -->
+      <div id="se-p-ecole" style="display:none;">
+        <div class="card">
+          <h2>Synthèse générale de l'école</h2>
+          <p class="muted" id="seEcoleNote">Les lignes viennent de la ligne ENSEMBLE de chaque fiche de classe.</p>
+          <div class="scroll-x"><table class="se-table" id="seEcoleTable"></table></div>
+          <div style="margin-top:10px;">
+            <button class="btn secondary" id="seEcolePreview">👁️ Aperçu PDF</button>
+            <button class="btn secondary" id="seEcolePdf">📄 Télécharger PDF</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Envoyer ma synthèse au RUP</h2>
+          <p class="muted">Générez le code de votre école et envoyez-le au RUP (WhatsApp…). Il contient toutes vos fiches de cette étape.</p>
+          <button class="btn" id="seGenCode">Générer le code de mon école</button>
+          <span class="copy-msg" id="seCopyMsg"></span>
+          <textarea id="seCodeOut" readonly placeholder="Le code apparaîtra ici…"></textarea>
+          <button class="btn small secondary" id="seCopyCode">Copier le code</button>
+        </div>
+      </div>
+
+      <!-- Synthèse UP -->
+      <div id="se-p-up" style="display:none;">
+        <div class="card">
+          <h2>Synthèse de l'UP</h2>
+          <p class="muted">Collez le code de chaque école (la vôtre incluse), puis calculez.</p>
+          <div id="seSlots"></div>
+          <button class="btn small secondary" id="seAddSlot">+ Ajouter une école</button>
+          <button class="btn small secondary" id="seInsertMine">Insérer le code de mon école</button>
+          <br>
+          <button class="btn" id="seCompute">Calculer la synthèse UP</button>
+        </div>
+        <div id="seUpResult"></div>
+      </div>
+    </div>
+
+    <div id="fiche-placeholder" class="fiche-content" style="display:none;">
+      <div class="card placeholder-box">
+        <div class="emoji">🚧</div>
+        <h2 id="placeholderTitle">Fiche</h2>
+        <p class="muted">Cette fiche n'est pas encore configurée dans l'outil.</p>
+        <p class="muted">Envoyez le modèle (photo, PDF, Word ou Excel) de cette fiche pour qu'elle soit ajoutée ici, comme pour la Synthèse d'évaluation diagnostique.</p>
+      </div>
+    </div>
+
+    <div id="fiche-presence-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Présence d'UP</h2><span class="tag" id="presenceBadge"></span></div>
+      <div class="card">
+        <label for="presenceDate">Séance du</label>
+        <input type="date" id="presenceDate" style="max-width:220px;">
+        <select id="presenceDateSel" style="display:none; max-width:260px; width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font-size:.95rem;"></select>
+        <div id="presenceSummary" class="okbox" style="margin-top:12px;"></div>
+        <div id="presenceList" class="plist"></div>
+        <div id="presenceActions" style="margin-top:12px;">
+          <button class="btn" id="btnSavePresence">Enregistrer la présence</button>
+          <button class="btn secondary" id="btnPresencePdf">Exporter en PDF</button>
+        </div>
+        <p class="muted" id="presenceNote" style="margin-top:10px;"></p>
+      </div>
+      <div class="card">
+        <h2>Historique</h2>
+        <div id="presenceHistory"></div>
+      </div>
+    </div>
+
+    <div id="fiche-rapport-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Rapport d'UP</h2><span class="tag red">Accès restreint</span></div>
+      <div class="warnbox">Visible uniquement par le RUP, le Co-RUP et le Secrétaire.</div>
+      <div class="card">
+        <label for="rapTitre">Titre du rapport</label>
+        <input type="text" id="rapTitre" placeholder="Rapport de la séance d'UP">
+        <label for="rapDateLieu">Date et lieu</label>
+        <input type="text" id="rapDateLieu" placeholder="12 décembre 2026 · Godomey">
+        <label for="rapOrdre">Ordre du jour</label>
+        <textarea id="rapOrdre" class="area" placeholder="1. …  2. …  3. …"></textarea>
+        <label for="rapCompte">Compte rendu</label>
+        <textarea id="rapCompte" class="area tall" placeholder="Résumé des échanges de la séance…"></textarea>
+        <label for="rapDecisions">Décisions et suites à donner</label>
+        <textarea id="rapDecisions" class="area" placeholder="Actions décidées, responsables et échéances…"></textarea>
+        <div style="margin-top:10px;">
+          <button class="btn" id="btnRapSave">Enregistrer le rapport</button>
+          <button class="btn secondary" id="btnRapPdf">Exporter en PDF</button>
+          <button class="btn secondary" id="btnRapNew">Nouveau</button>
+        </div>
+        <span class="copy-msg" id="rapMsg"></span>
+        <p class="muted" style="margin-top:8px;">Le modèle officiel du rapport sera intégré dès réception.</p>
+      </div>
+      <div class="card"><h2>Rapports enregistrés</h2><div id="rapList"></div></div>
+    </div>
+
+    <div id="fiche-manage-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Gérer l'UP</h2></div>
+      <div class="card">
+        <h2>👥 Équipe de l'UP</h2>
+        <label>RUP — nom</label>
+        <input type="text" id="manage-rup-nom" placeholder="Nom du RUP">
+        <div class="photo-upload"><label class="filebtn">Choisir une photo<input type="file" accept="image/*" id="manage-rup-photo" style="display:none;"></label></div>
+        <label style="margin-top:14px;">Co-RUP — nom</label>
+        <input type="text" id="manage-corup-nom" placeholder="Nom du Co-RUP">
+        <div class="photo-upload"><label class="filebtn">Choisir une photo<input type="file" accept="image/*" id="manage-corup-photo" style="display:none;"></label></div>
+        <label style="margin-top:14px;">Secrétaire — nom</label>
+        <input type="text" id="manage-secretaire-nom" placeholder="Nom du secrétaire">
+        <div class="photo-upload"><label class="filebtn">Choisir une photo<input type="file" accept="image/*" id="manage-secretaire-photo" style="display:none;"></label></div>
+        <p class="muted" style="margin-top:12px;">Pour que les écoles voient l'équipe, envoyez-leur le « pack UP » (menu Sauvegarde).</p>
+      </div>
+      <div class="card">
+        <h2>🏫 Écoles membres</h2>
+        <div id="schoolsWrap"></div>
+        <button class="btn secondary" id="btnAddSchool">+ Ajouter une école</button>
+      </div>
+    </div>
+
+    <div id="fiche-password-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Mon mot de passe</h2></div>
+      <div class="infobox" id="pwdIntro">Au départ, le mot de passe est le prénom du directeur suivi de 2026. Changez-le dès la première connexion.</div>
+      <div class="card">
+        <label for="pwdOld">Mot de passe actuel</label>
+        <input type="password" id="pwdOld" autocomplete="off">
+        <label for="pwdNew">Nouveau mot de passe</label>
+        <input type="password" id="pwdNew" placeholder="Au moins 8 caractères" autocomplete="off">
+        <label for="pwdNew2">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="pwdNew2" placeholder="Retapez le mot de passe" autocomplete="off">
+        <div class="rules" id="pwdRules"></div>
+        <div class="error-text" id="pwdError"></div>
+        <button class="btn" id="btnPwdSave" style="width:100%;">Enregistrer le mot de passe</button>
+      </div>
+    </div>
+
+    <div id="fiche-name-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Nom de mon école</h2></div>
+      <div class="card">
+        <label for="schoolNameInput">Nom de l'école</label>
+        <input type="text" id="schoolNameInput" class="bigcaps" autocomplete="off" autocapitalize="characters">
+        <p class="muted" style="margin-top:8px;">Ce nom s'affiche dans votre espace et sert aussi à vous connecter (champ NOM).</p>
+        <div class="error-text" id="nameError"></div>
+        <button class="btn" id="btnNameSave" style="width:100%;">Enregistrer le nom</button>
+      </div>
+    </div>
+
+    <div id="fiche-epreuves-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Épreuves d'évaluation</h2><span class="tag">Visible par tous</span></div>
+      <div class="se-tabs" id="epChips"></div>
+      <div class="card" id="epAdd">
+        <h2>Déposer une épreuve</h2>
+        <label for="epTitre">Titre</label>
+        <input type="text" id="epTitre" placeholder="Ex : Épreuve de mathématiques">
+        <label for="epClasse">Classe</label>
+        <select id="epClasse" class="sel"><option value="Toutes les classes">Toutes les classes</option><option>CI</option><option>CP</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select>
+        <label for="epFile">Fichier (PDF, Word, Excel ou image — 15 Mo maximum)</label>
+        <input type="file" id="epFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
+        <div style="margin-top:10px;"><button class="btn" id="btnEpAdd">Déposer l'épreuve</button><span class="copy-msg" id="epMsg"></span></div>
+        <p class="muted" style="margin-top:8px;">Seuls le RUP et le Co-RUP peuvent déposer. Les écoles reçoivent les épreuves avec le pack UP (menu Sauvegarde).</p>
+      </div>
+      <div id="epList"></div>
+    </div>
+
+    <div id="fiche-backup-panel" class="fiche-content" style="display:none;">
+      <div class="panel-head"><h2>Sauvegarde</h2></div>
+      <div id="bkBody"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ===== Fichiers (épreuves) : IndexedDB ===== */
+function idbOpen(){
+  return new Promise((res, rej) => {
+    if(!window.indexedDB) return rej(new Error("indexedDB indisponible"));
+    const r = indexedDB.open("up_files", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("epreuves", {keyPath:"id"}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function fAll(){ const db = await idbOpen(); return new Promise((res, rej) => { const q = db.transaction("epreuves").objectStore("epreuves").getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); }
+async function fPut(rec){ const db = await idbOpen(); return new Promise((res, rej) => { const t = db.transaction("epreuves", "readwrite"); t.objectStore("epreuves").put(rec); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function fDel(id){ const db = await idbOpen(); return new Promise((res, rej) => { const t = db.transaction("epreuves", "readwrite"); t.objectStore("epreuves").delete(id); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+async function collectFiles(){
+  try{ const out = []; for(const r of await fAll()){ const meta = Object.assign({}, r); delete meta.blob; meta.data = await blobToDataUrl(r.blob); out.push(meta); } return out; }catch(e){ return []; }
+}
+async function restoreFiles(files){
+  for(const f of (files || [])){ const meta = Object.assign({}, f); const data = meta.data; delete meta.data; meta.blob = await (await fetch(data)).blob(); await fPut(meta); }
+}
+async function makeBackupFull(){ const b = makeBackup(); b.files = await collectFiles(); return b; }
+
+/* ===== Sauvegarde des données (e-mail, Drive, fichier, pack UP) ===== */
+const BK_EXCLUDE = ["up_session", "up_current_space"];
+const PACK_KEYS = ["up_team", "up_schools", "up_presence"];
+function backupKeys(){
+  const ks = [];
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if((k.indexOf("up_")===0 && BK_EXCLUDE.indexOf(k) < 0) || k==="diag_draft") ks.push(k);
+  }
+  return ks;
+}
+function makeBackup(){
+  const data = {};
+  backupKeys().forEach(k => { data[k] = localStorage.getItem(k); });
+  return {app:"UP Agbocodji 2", version:2, date:new Date().toISOString(), data};
+}
+function stamp(){ return new Date().toISOString().slice(0,10); }
+function backupFileName(){ return "UP-Agbocodji2_sauvegarde_" + stamp() + ".json"; }
+function markBackup(){ try{ localStorage.setItem("up_last_backup", new Date().toISOString()); }catch(e){} if(window.refreshBackupStatus) window.refreshBackupStatus(); }
+function saveBlobAsFile(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+// Menu de partage du téléphone (Gmail, Drive, WhatsApp…) ; à défaut, téléchargement du fichier
+async function shareFile(obj, name, title){
+  const blob = new Blob([JSON.stringify(obj)], {type:"application/json"});
+  try{
+    const file = new File([blob], name, {type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title}); return "shared"; }
+  }catch(e){ if(e && e.name === "AbortError") return "cancelled"; }
+  saveBlobAsFile(blob, name);
+  return "downloaded";
+}
+async function downloadBackup(){ saveBlobAsFile(new Blob([JSON.stringify(await makeBackupFull())], {type:"application/json"}), backupFileName()); markBackup(); }
+async function shareBackup(){
+  const r = await shareFile(await makeBackupFull(), backupFileName(), "Sauvegarde UP Agbocodji 2");
+  if(r !== "cancelled") markBackup();
+  return r;
+}
+async function backupByMail(){
+  const r = await shareBackup();
+  if(r === "downloaded"){
+    alert("Le fichier de sauvegarde a été téléchargé. Votre messagerie va s'ouvrir : joignez-y ce fichier.");
+    location.href = "mailto:?subject=" + encodeURIComponent("Sauvegarde UP Agbocodji 2 — " + stamp()) + "&body=" + encodeURIComponent("Ci-joint ma sauvegarde du portail UP Agbocodji 2 (fichier .json téléchargé sur l'appareil).");
+  }
+}
+async function backupToDrive(){
+  const r = await shareBackup();
+  if(r === "downloaded"){
+    alert("Le fichier de sauvegarde a été téléchargé. Google Drive va s'ouvrir : déposez-y ce fichier (bouton + puis Importer).");
+    window.open("https://drive.google.com/drive/my-drive", "_blank");
+  }
+}
+function importBackupFile(file){
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try{
+      const obj = JSON.parse(e.target.result);
+      if(!obj || obj.app !== "UP Agbocodji 2" || !obj.data) throw new Error("format");
+      if(!confirm("Restaurer cette sauvegarde ? Les données actuelles de cet appareil seront remplacées.")) return;
+      Object.keys(obj.data).forEach(k => { if((k.indexOf("up_")===0 && BK_EXCLUDE.indexOf(k) < 0) || k==="diag_draft") localStorage.setItem(k, obj.data[k]); });
+      await restoreFiles(obj.files);
+      alert("Sauvegarde restaurée. La page va se recharger.");
+      location.reload();
+    }catch(err){ alert("Ce fichier n'est pas une sauvegarde valide du portail."); }
+  };
+  reader.readAsText(file);
+}
+function backupStatus(){
+  const last = localStorage.getItem("up_last_backup");
+  if(!last) return {warn:true, text:"Aucune sauvegarde envoyée pour l'instant. Vos données ne sont que sur cet appareil : si le navigateur est vidé ou le téléphone perdu, tout disparaît."};
+  const days = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+  const d = new Date(last).toLocaleDateString("fr-FR");
+  if(days >= 3) return {warn:true, text:"Dernière sauvegarde il y a " + days + " jours (" + d + ")."};
+  return {warn:false, text:"Dernière sauvegarde : " + (days === 0 ? "aujourd'hui" : "il y a " + days + " jour" + (days > 1 ? "s" : "")) + " (" + d + ")."};
+}
+// Pack UP : équipe, écoles/membres, présences (jamais le rapport, ni les mots de passe)
+async function sharePack(){
+  const data = {};
+  PACK_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data[k] = v; });
+  const files = await collectFiles();
+  const mo = files.reduce((n, f) => n + f.data.length, 0) / 1048576;
+  if(mo > 40 && !confirm("Le pack UP est volumineux (environ " + Math.round(mo) + " Mo) : l'envoi par WhatsApp ou e-mail risque d'échouer. Continuer ?")) return "cancelled";
+  return shareFile({app:"UP Agbocodji 2 — pack", version:2, date:new Date().toISOString(), data, files}, "UP-pack_" + stamp() + ".json", "Pack UP Agbocodji 2");
+}
+function importPackFile(file){
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try{
+      const obj = JSON.parse(e.target.result);
+      if(!obj || obj.app !== "UP Agbocodji 2 — pack" || !obj.data) throw new Error("format");
+      if(!confirm("Mettre à jour l'équipe, la liste des écoles, les présences et les épreuves avec ce pack ?")) return;
+      Object.keys(obj.data).forEach(k => { if(PACK_KEYS.indexOf(k) >= 0) localStorage.setItem(k, obj.data[k]); });
+      await restoreFiles(obj.files);
+      alert("Pack UP reçu. La page va se recharger.");
+      location.reload();
+    }catch(err){ alert("Ce fichier n'est pas un pack UP valide."); }
+  };
+  reader.readAsText(file);
+}
+
+/* ===== Synthèse d'évaluation d'étape (1, 2, 3) ===== */
+(function(){
+  const CLASSES = ["CI","CP","CE1","CE2","CM1","CM2"];
+  const activeClasses = () => etape >= 2 ? CLASSES : CLASSES.slice(1);
+  const EPR_CP = ["CE","CO","EE","EST","ES","ART VIV.","MATHS","DICTEE","ART PLAS.","EPS","ENSEMBLE"];
+  const EPR_OTHER = EPR_CP.filter(x => x !== "CO");
+  const eprFor = c => (c === "CP" || c === "CI") ? EPR_CP : EPR_OTHER;
+  let etape = 1, cls = "CP", st = null;
+  const $ = id => document.getElementById(id);
+  const nv = v => { const x = parseFloat(String(v).replace(",", ".")); return isNaN(x) ? 0 : x; };
+  const fmtPct = v => { const x = Math.round(v * 100) / 100; return (Number.isInteger(x) ? String(x) : String(x).replace(".", ",")) + "%"; };
+  const pc = (a, b) => b > 0 ? fmtPct(a / b * 100) : "";
+  const sh = x => x ? String(x) : "";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+  function emptyRow(){ return {cg:"",cf:"",ag:"",af:"",obs:"",auto:{}}; }
+  function emptyState(){
+    const classes = {};
+    CLASSES.forEach(c => {
+      const rows = {}; eprFor(c).forEach(e => rows[e] = emptyRow());
+      classes[c] = {ig:"", iff:"", rows, master:{}};
+    });
+    return {info:{zone:"",up:"AGBOCODJI 2",ecole:"",annee:"",circ:"ABOMEY-CALAVI 5",lieu:"Godomey",date:""}, classes, ci:{ig:"",iff:"",cg:"",cf:"",ag:"",af:""}, obsGen:{}};
+  }
+  function normalize(s){
+    const b = emptyState(); if(!s) return b;
+    b.info = Object.assign(b.info, s.info || {});
+    CLASSES.forEach(c => {
+      const sc = (s.classes || {})[c]; if(!sc) return;
+      b.classes[c].ig = sc.ig || ""; b.classes[c].iff = sc.iff || ""; b.classes[c].master = sc.master || {};
+      eprFor(c).forEach(e => { if(sc.rows && sc.rows[e]) b.classes[c].rows[e] = Object.assign(emptyRow(), sc.rows[e]); });
+    });
+    b.ci = Object.assign(b.ci, s.ci || {}); b.obsGen = s.obsGen || {};
+    return b;
+  }
+  const key = () => "up_synth_e" + etape;
+  function load(){ let s = null; try{ s = JSON.parse(localStorage.getItem(key())); }catch(e){} st = normalize(s); }
+  function save(){
+    try{ localStorage.setItem(key(), JSON.stringify(st)); }catch(e){ $("seSaved").textContent = "⚠️ Enregistrement impossible sur cet appareil — téléchargez une sauvegarde !"; return; }
+    $("seSaved").textContent = "✓ Enregistré automatiquement à " + new Date().toLocaleTimeString("fr-FR");
+  }
+
+  /* --- calculs --- */
+  // ENSEMBLE : somme des effectifs de la colonne / nombre de matières saisies, arrondie à l'unité
+  function ens(c, S){
+    S = S || st; let n = 0, sag = 0, saf = 0, spg = 0, spf = 0;
+    eprFor(c).filter(e => e !== "ENSEMBLE").forEach(e => {
+      const r = S.classes[c].rows[e];
+      if(r.ag !== "" || r.af !== ""){
+        const cg = nv(r.cg), cf = nv(r.cf), ag = nv(r.ag), af = nv(r.af);
+        n++; sag += ag; saf += af; spg += cg - ag; spf += cf - af;
+      }
+    });
+    if(!n) return {n:0, ag:0, af:0, pg:0, pf:0};
+    const ag = Math.round(sag / n), af = Math.round(saf / n), E = S.classes[c].rows["ENSEMBLE"];
+    return {n, ag, af, pg:nv(E.cg) - ag, pf:nv(E.cf) - af};
+  }
+  function calc(c, e, S){
+    S = S || st;
+    const sc = S.classes[c], r = sc.rows[e];
+    const ig = nv(sc.ig), iF = nv(sc.iff), cg = nv(r.cg), cf = nv(r.cf);
+    if(e === "ENSEMBLE"){
+      const x = ens(c, S);
+      return {ig, iF, it:ig+iF, cg, cf, ct:cg+cf, ag:x.ag, af:x.af, at:x.ag+x.af, pg:x.pg, pf:x.pf, pt:x.pg+x.pf, has:x.n > 0 && (cg+cf) > 0};
+    }
+    const ag = nv(r.ag), af = nv(r.af);
+    return {ig, iF, it:ig+iF, cg, cf, ct:cg+cf, ag, af, at:ag+af, pg:cg-ag, pf:cf-af, pt:(cg+cf)-(ag+af), has:(r.ag !== "" || r.af !== "")};
+  }
+  // À RENFORCER : Maths = partielle (T) de MATHS ; Français = moyenne arrondie des partielles (T) de CE, EE, DICTEE
+  function renf(c, S){
+    const part = e => { const v = calc(c, e, S); return v.has ? v.pt : null; };
+    const m = part("MATHS"), fr = ["CE","EE","DICTEE"].map(part).filter(x => x !== null);
+    return {m: m === null ? "" : String(m), f: fr.length ? String(Math.round(fr.reduce((a, b) => a + b, 0) / fr.length)) : ""};
+  }
+  // À RENFORCER ligne par ligne : MATHS -> colonne Maths ; CE, EE, DICTEE -> colonne Français ; ENSEMBLE -> synthèse
+  function renfRow(c, e, S){
+    if(e === "ENSEMBLE") return renf(c, S);
+    const v = calc(c, e, S); if(!v.has) return {m:"", f:""};
+    if(e === "MATHS") return {m:String(v.pt), f:""};
+    if(e === "CE" || e === "EE" || e === "DICTEE") return {m:"", f:String(v.pt)};
+    return {m:"", f:""};
+  }
+  function genRows(S){
+    const rows = [];
+    if(etape >= 2){ const v0 = calc("CI", "ENSEMBLE", S); rows.push({k:"CI", ig:v0.ig, iff:v0.iF, cg:v0.cg, cf:v0.cf, ag:v0.ag, af:v0.af}); }
+    else rows.push({k:"CI", ig:nv(S.ci.ig), iff:nv(S.ci.iff), cg:nv(S.ci.cg), cf:nv(S.ci.cf), ag:nv(S.ci.ag), af:nv(S.ci.af)});
+    CLASSES.slice(1).forEach(c => { const v = calc(c, "ENSEMBLE", S); rows.push({k:c, ig:v.ig, iff:v.iF, cg:v.cg, cf:v.cf, ag:v.ag, af:v.af}); });
+    return rows;
+  }
+  function withTotal(rows){
+    const t = {k:"TOTAL", ig:0, iff:0, cg:0, cf:0, ag:0, af:0};
+    rows.forEach(r => ["ig","iff","cg","cf","ag","af"].forEach(f => t[f] += r[f]));
+    return rows.concat([t]);
+  }
+  function genCells(r){
+    const it = r.ig + r.iff, ct = r.cg + r.cf, at = r.ag + r.af;
+    return {it, ct, at, rg:pc(r.ag, r.cg), rf:pc(r.af, r.cf), rt:pc(at, ct)};
+  }
+
+  /* --- onglet classes --- */
+  function renderChips(){
+    $("seClassChips").innerHTML = activeClasses().map(c => `<button data-cls="${c}" class="${c === cls ? "active" : ""}">${c}</button>`).join("");
+  }
+  function renderClass(){
+    renderChips();
+    $("seClassTitle").textContent = "CLASSE : " + cls;
+    $("se-ig").value = st.classes[cls].ig; $("se-iff").value = st.classes[cls].iff;
+    const eprs = eprFor(cls);
+    let h = `<tr><th rowspan="2">ÉPREUVES</th><th colspan="3">INSCRITS</th><th colspan="3">ONT COMPOSÉ</th><th colspan="3">Maîtrise partielle / n'ont pas atteint le seuil</th><th colspan="3">Maîtrise minimale / ont atteint le seuil</th><th colspan="3">% DE RÉUSSITE</th><th colspan="2">À RENFORCER</th><th rowspan="2">OBS</th></tr><tr>`;
+    for(let i=0;i<5;i++) h += "<th>G</th><th>F</th><th>T</th>";
+    h += "<th>Maths</th><th>Français</th></tr>";
+    eprs.forEach((e, i) => {
+      const r = st.classes[cls].rows[e], isE = e === "ENSEMBLE";
+      const inp = f => `<td><input type="text" inputmode="numeric" data-e="${i}" data-f="${f}" value="${esc(r[f])}"></td>`;
+      h += `<tr><td class="lbl">${esc(e)}</td>
+        <td class="calc" id="sc${i}_ig"></td><td class="calc" id="sc${i}_if"></td><td class="calc" id="sc${i}_it"></td>
+        ${inp("cg")}${inp("cf")}<td class="calc" id="sc${i}_ct"></td>
+        <td class="calc" id="sc${i}_pg"></td><td class="calc" id="sc${i}_pf"></td><td class="calc" id="sc${i}_pt"></td>
+        ${isE ? `<td class="calc" id="sc${i}_ag"></td><td class="calc" id="sc${i}_af"></td>` : inp("ag") + inp("af")}<td class="calc" id="sc${i}_at"></td>
+        <td class="pct" id="sc${i}_rg"></td><td class="pct" id="sc${i}_rf"></td><td class="pct" id="sc${i}_rt"></td>
+        <td class="calc" id="sc${i}_rm"></td><td class="calc" id="sc${i}_rrf"></td>
+        <td><input type="text" class="txt" data-e="${i}" data-f="obs" value="${esc(r.obs)}"></td></tr>`;
+    });
+    $("seClassTable").innerHTML = h;
+    refreshClass();
+  }
+  function refreshClass(){
+    const sc = st.classes[cls], rn = renf(cls);
+    $("se-it").textContent = nv(sc.ig) + nv(sc.iff);
+    eprFor(cls).forEach((e, i) => {
+      const v = calc(cls, e), set = (id, x) => { const el = $("sc" + i + "_" + id); if(el) el.textContent = x; };
+      set("ig", sh(v.ig)); set("if", sh(v.iF)); set("it", sh(v.it));
+      set("ct", v.has ? v.ct : ""); set("at", v.has ? v.at : "");
+      set("pg", v.has ? v.pg : ""); set("pf", v.has ? v.pf : ""); set("pt", v.has ? v.pt : "");
+      set("rg", v.has ? pc(v.ag, v.cg) : ""); set("rf", v.has ? pc(v.af, v.cf) : ""); set("rt", v.has ? pc(v.at, v.ct) : "");
+      if(e === "ENSEMBLE"){ set("ag", v.has ? v.ag : ""); set("af", v.has ? v.af : ""); }
+      const rr = renfRow(cls, e); set("rm", rr.m); set("rrf", rr.f);
+      const bad = (f, cond) => { const el = $("seClassTable").querySelector(`[data-e="${i}"][data-f="${f}"]`); if(el) el.classList.toggle("bad", !!cond); };
+      bad("cg", v.cg > v.ig && v.ig > 0); bad("cf", v.cf > v.iF && v.iF > 0);
+      if(e !== "ENSEMBLE"){ bad("ag", v.ag > v.cg); bad("af", v.af > v.cf); }
+    });
+  }
+
+  /* --- onglet école --- */
+  function renderEcole(){
+    const rows = withTotal(genRows(st));
+    let h = `<tr><th rowspan="2">EFFECTIF PAR COURS</th><th colspan="3">INSCRITS</th><th colspan="3">ONT COMPOSÉ</th><th colspan="3">ONT RÉUSSI</th><th colspan="3">TAUX DE RÉUSSITE</th><th rowspan="2">OBS</th></tr><tr>`;
+    for(let i=0;i<4;i++) h += "<th>G</th><th>F</th><th>T</th>";
+    h += "</tr>";
+    rows.forEach(r => {
+      const g = genCells(r), isCI = r.k === "CI" && etape < 2, isT = r.k === "TOTAL";
+      const ci = f => `<td><input type="text" inputmode="numeric" data-ci="${f}" value="${esc(st.ci[f])}"></td>`;
+      h += `<tr class="${isT ? "total-row" : ""}"><td class="lbl">${r.k}</td>
+        ${isCI ? ci("ig") + ci("iff") : `<td class="calc">${sh(r.ig)}</td><td class="calc">${sh(r.iff)}</td>`}<td class="calc" id="ge_${r.k}_it">${sh(g.it)}</td>
+        ${isCI ? ci("cg") + ci("cf") : `<td class="calc">${sh(r.cg)}</td><td class="calc">${sh(r.cf)}</td>`}<td class="calc" id="ge_${r.k}_ct">${sh(g.ct)}</td>
+        ${isCI ? ci("ag") + ci("af") : `<td class="calc">${sh(r.ag)}</td><td class="calc">${sh(r.af)}</td>`}<td class="calc" id="ge_${r.k}_at">${sh(g.at)}</td>
+        <td class="pct" id="ge_${r.k}_rg">${g.rg}</td><td class="pct" id="ge_${r.k}_rf">${g.rf}</td><td class="pct" id="ge_${r.k}_rt">${g.rt}</td>
+        <td><input type="text" class="txt" data-obsg="${r.k}" value="${esc(st.obsGen[r.k] || "")}"></td></tr>`;
+    });
+    $("seEcoleTable").innerHTML = h;
+  }
+  function refreshEcoleCI(){
+    const rows = withTotal(genRows(st));
+    ["CI","TOTAL"].forEach(k => {
+      const r = rows.find(x => x.k === k), g = genCells(r);
+      ["it","ct","at","rg","rf","rt"].forEach(f => { const el = $("ge_" + k + "_" + f); if(el) el.textContent = (f === "it" || f === "ct" || f === "at") ? sh(g[f]) : g[f]; });
+    });
+    const t = rows.find(x => x.k === "TOTAL");
+    const tr = $("seEcoleTable").querySelector("tr.total-row");
+    if(tr){ const c = tr.querySelectorAll("td"); [t.ig, t.iff, null, t.cg, t.cf, null, t.ag, t.af].forEach((x, i) => { if(x !== null) c[1 + i].textContent = sh(x); }); }
+  }
+
+  /* --- gabarits (communs à l'aperçu et au PDF) --- */
+  function classSpec(c){
+    const i = st.info, G3 = ["G","F","T"], rn = renf(c);
+    const head = [[
+      {content:"ÉPREUVES", rowSpan:2}, {content:"INSCRITS", colSpan:3}, {content:"ONT COMPOSÉ", colSpan:3},
+      {content:"Ont la maîtrise partielle / n'ont pas atteint le seuil de réussite", colSpan:3},
+      {content:"Ont la maîtrise minimale / Ont atteint le seuil de réussite", colSpan:3},
+      {content:"POURCENTAGE DE RÉUSSITE", colSpan:3}, {content:"À RENFORCER", colSpan:2}, {content:"OBS", rowSpan:2}
+    ], [].concat(G3, G3, G3, G3, G3, ["Maths","Français"])];
+    const nRows = eprFor(c).length;
+    const body = eprFor(c).map((e, idx) => {
+      const v = calc(c, e), r = st.classes[c].rows[e], h = x => v.has ? String(x) : "", rr = renfRow(c, e);
+      const insc = idx === 0 ? [{content:sh(v.ig), rowSpan:nRows}, {content:sh(v.iF), rowSpan:nRows}, {content:sh(v.it), rowSpan:nRows}] : [];
+      return [e].concat(insc, [h(v.cg), h(v.cf), h(v.ct), h(v.pg), h(v.pf), h(v.pt), h(v.ag), h(v.af), h(v.at),
+        v.has ? pc(v.ag, v.cg) : "", v.has ? pc(v.af, v.cf) : "", v.has ? pc(v.at, v.ct) : "", rr.m, rr.f, r.obs]);
+    });
+    return {kind:"class", title:"SYNTHÈSE DES RÉSULTATS DE L'ÉVALUATION SOMMATIVE N°" + etape,
+      info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (i.ecole || "")], classLine:"CLASSE : " + c,
+      head, body, boldRow:"ENSEMBLE", foot:["Le/La Direct……………", "Le/La Titulaire"], filename:"Synthese_etape" + etape + "_" + c + ".pdf"};
+  }
+  function genSpec(rows, isUP){
+    const i = st.info, G3 = ["G","F","T"];
+    const head = [[
+      {content:"EFFECTIF PAR COURS", rowSpan:2}, {content:"INSCRITS", colSpan:3}, {content:"ONT COMPOSÉ", colSpan:3},
+      {content:"ONT RÉUSSI", colSpan:3}, {content:"TAUX DE RÉUSSITE", colSpan:3}, {content:"OBS", rowSpan:2}
+    ], [].concat(G3, G3, G3, G3)];
+    const body = rows.map(r => {
+      const g = genCells(r), has = (r.cg + r.cf) > 0;
+      return [r.k, sh(r.ig), sh(r.iff), sh(g.it), sh(r.cg), sh(r.cf), sh(g.ct), sh(r.ag), sh(r.af), sh(g.at),
+        has ? g.rg : "", has ? g.rf : "", has ? g.rt : "", st.obsGen[r.k] || ""];
+    });
+    return {kind:"gen", topLeft:"CIRCONSCRIPTION SCOLAIRE D'" + (i.circ || "").toUpperCase(), topRight:"Année scolaire : " + (i.annee || "20……-20……"),
+      title:"SYNTHÈSE DES RÉSULTATS DE L'ÉVALUATION SOMMATIVE N°" + etape,
+      info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (isUP ? "" : (i.ecole || ""))],
+      head, body, boldRow:"TOTAL", dateLine:(i.lieu || "") + ", le " + (i.date || "………………… 20……"), foot:["Le/La RUP", "Le/La Direct……………"],
+      filename:(isUP ? "Synthese_UP_etape" : "Synthese_ecole_etape") + etape + ".pdf"};
+  }
+
+  /* --- PDF --- */
+  function buildDoc(sp){
+    if(!window.jspdf) return null;
+    const {jsPDF} = window.jspdf;
+    if(sp.kind === "class"){
+      const doc = new jsPDF({orientation:"landscape", unit:"pt", format:"a4"});
+      const pw = doc.internal.pageSize.getWidth(), mx = 24;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(sp.title, pw/2, 34, {align:"center"});
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+      doc.text(sp.info[0], mx, 56); doc.text(sp.info[1], 150, 56); doc.text(sp.info[2], 420, 56);
+      doc.setFont("helvetica", "bold"); doc.text(sp.classLine, mx, 74); doc.setFont("helvetica", "normal");
+      const cw = {0:{fontStyle:"bold", halign:"left", cellWidth:58}, 16:{cellWidth:52}, 17:{cellWidth:52}, 18:{halign:"left", cellWidth:90}};
+      for(let k = 1; k <= 12; k++) cw[k] = {cellWidth:27}; for(let k = 13; k <= 15; k++) cw[k] = {cellWidth:42};
+      doc.autoTable({
+        head:sp.head, body:sp.body, startY:84, margin:{left:mx, right:mx, bottom:30}, theme:"grid",
+        styles:{fontSize:7.5, cellPadding:2, halign:"center", valign:"middle", lineColor:[90,90,90], lineWidth:0.5, minCellHeight:26, textColor:20},
+        headStyles:{fillColor:[255,255,255], textColor:20, fontSize:6.8, lineColor:[90,90,90], lineWidth:0.5},
+        columnStyles:cw, didParseCell: d => { if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold"; }
+      });
+      const y = doc.lastAutoTable.finalY + 34;
+      doc.setFontSize(10); doc.text(sp.foot[0], mx + 60, y); doc.text(sp.foot[1], pw - mx - 60, y, {align:"right"});
+      return doc;
+    }
+    const doc = new jsPDF({orientation:"portrait", unit:"pt", format:"a4"});
+    const pw = doc.internal.pageSize.getWidth(), mx = 20;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(sp.topLeft, mx, 28);
+    doc.setFont("helvetica", "normal"); doc.text(sp.topRight, pw - mx, 28, {align:"right"});
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(sp.title, pw/2, 56, {align:"center"});
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    doc.text(sp.info[0], mx, 80); doc.text(sp.info[1], 130, 80); doc.text(sp.info[2], 330, 80);
+    doc.autoTable({
+      head:sp.head, body:sp.body, startY:96, margin:{left:mx, right:mx, bottom:30}, theme:"grid",
+      styles:{fontSize:8, cellPadding:2, halign:"center", valign:"middle", lineColor:[90,90,90], lineWidth:0.5, minCellHeight:34, textColor:20},
+      headStyles:{fillColor:[255,255,255], textColor:20, fontSize:7.5, lineColor:[90,90,90], lineWidth:0.5},
+      columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:56}, 13:{halign:"left", cellWidth:60}},
+      didParseCell: d => { if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold"; }
+    });
+    const y = doc.lastAutoTable.finalY + 28;
+    doc.setFontSize(9); doc.text(sp.dateLine, pw - mx, y, {align:"right"});
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10);
+    doc.text(sp.foot[0], mx + 30, y + 34); doc.text(sp.foot[1], pw - mx - 30, y + 34, {align:"right"});
+    return doc;
+  }
+  function downloadSpec(sp){
+    const doc = buildDoc(sp);
+    if(!doc){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
+    doc.save(sp.filename);
+  }
+
+  /* --- aperçu (HTML, indépendant du lecteur PDF du navigateur) --- */
+  let prevSpec = null;
+  function ensurePrevModal(){
+    if($("sePrev")) return;
+    const m = document.createElement("div");
+    m.id = "sePrev";
+    m.style.cssText = "display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:1000; align-items:center; justify-content:center;";
+    m.innerHTML = `<style>
+        .sepv table{border-collapse:collapse; width:100%; font-size:11px; color:#111; background:#fff;}
+        .sepv th,.sepv td{border:1px solid #333; padding:6px 3px; text-align:center; background:#fff;}
+        .sepv td:first-child{text-align:left; font-weight:700;}
+        .sepv th{font-size:10px;}
+        .sepv tr.b td{font-weight:800;}
+      </style>
+      <div style="background:#fff; color:#111; width:98%; height:92%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#f1f1f1; border-bottom:1px solid #ccc; gap:8px;">
+          <strong style="font-size:.9rem;">Aperçu avant téléchargement</strong>
+          <div style="display:flex; gap:6px;">
+            <button id="sePrevDl" style="padding:8px 12px; border:none; border-radius:8px; background:#1f7a4d; color:#fff; font-weight:700; cursor:pointer;">📄 Télécharger le PDF</button>
+            <button id="sePrevClose" style="padding:8px 12px; border:1px solid #1f7a4d; border-radius:8px; background:#fff; color:#1f7a4d; font-weight:700; cursor:pointer;">Fermer</button>
+          </div>
+        </div>
+        <div class="sepv" id="sePrevBody" style="flex:1; overflow:auto; padding:12px; background:#fff;"></div>
+      </div>`;
+    document.body.appendChild(m);
+    $("sePrevClose").addEventListener("click", () => { m.style.display = "none"; });
+    $("sePrevDl").addEventListener("click", () => { if(prevSpec) downloadSpec(prevSpec); });
+  }
+  function specHtml(sp){
+    const cell = (c, tag) => { const o = typeof c === "string" ? {content:c} : c; return `<${tag}${o.colSpan ? ` colspan="${o.colSpan}"` : ""}${o.rowSpan ? ` rowspan="${o.rowSpan}"` : ""}>${esc(o.content)}</${tag}>`; };
+    const wide = sp.kind === "class" ? 900 : 640;
+    let t = `<table style="min-width:${wide}px;">` + sp.head.map(r => "<tr>" + r.map(c => cell(c, "th")).join("") + "</tr>").join("")
+      + sp.body.map(r => `<tr class="${r[0] === sp.boldRow ? "b" : ""}">` + r.map(c => cell(c, "td")).join("") + "</tr>").join("") + "</table>";
+    const line = (a, b) => `<div style="display:flex; justify-content:space-between; gap:10px; margin:4px 0;"><span>${esc(a)}</span><span>${esc(b || "")}</span></div>`;
+    let h = `<div style="min-width:${wide}px; font-size:12px; color:#111;">`;
+    if(sp.kind === "gen") h += line(sp.topLeft, sp.topRight).replace("<span>", "<span style=\"font-weight:700\">");
+    h += `<div style="text-align:center; font-weight:800; font-size:14px; margin:8px 0;">${esc(sp.title)}</div>`;
+    h += `<div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:6px;">${sp.info.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+    if(sp.classLine) h += `<div style="font-weight:800; margin-bottom:6px;">${esc(sp.classLine)}</div>`;
+    h += t;
+    if(sp.dateLine) h += `<div style="text-align:right; margin-top:14px;">${esc(sp.dateLine)}</div>`;
+    h += `<div style="display:flex; justify-content:space-between; font-weight:700; margin-top:${sp.dateLine ? 18 : 26}px; padding:0 30px;"><span>${esc(sp.foot[0])}</span><span>${esc(sp.foot[1])}</span></div></div>`;
+    return h;
+  }
+  function previewOrSave(sp, preview){
+    if(!preview){ downloadSpec(sp); return; }
+    ensurePrevModal(); prevSpec = sp;
+    $("sePrevBody").innerHTML = specHtml(sp);
+    $("sePrev").style.display = "flex";
+  }
+
+  /* --- code école / synthèse UP --- */
+  function makeCode(){ return btoa(unescape(encodeURIComponent(JSON.stringify({v:1, etape, state:st})))); }
+  function decodeCode(c){ return JSON.parse(decodeURIComponent(escape(atob(c.trim())))); }
+  function copyText(text, msgEl){
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand("copy"); }catch(e){} document.body.removeChild(ta);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(() => { msgEl.textContent = "Copié ✓"; }).catch(() => { msgEl.textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement"; });
+    } else msgEl.textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement";
+  }
+  let slotN = 0, upRows = null;
+  function addSlot(){
+    slotN++;
+    const d = document.createElement("div"); d.className = "school-slot";
+    d.innerHTML = `<label>École ${slotN}</label><textarea class="se-slot" placeholder="Collez ici le code de l'école ${slotN}"></textarea>`;
+    $("seSlots").appendChild(d);
+  }
+  function upCompute(){
+    const codes = Array.from(document.querySelectorAll(".se-slot")).map(t => t.value.trim()).filter(Boolean);
+    if(!codes.length){ alert("Collez au moins un code d'école."); return; }
+    const states = [], bad = [], wrongEtape = [];
+    codes.forEach((c, i) => {
+      try{ const o = decodeCode(c); if(o.etape !== etape) wrongEtape.push(i + 1); states.push(normalize(o.state)); }catch(e){ bad.push(i + 1); }
+    });
+    if(bad.length) alert("Code(s) illisible(s) : " + bad.join(", ") + ". Vérifiez qu'ils sont copiés en entier.");
+    if(wrongEtape.length) alert("Attention : le(s) code(s) " + wrongEtape.join(", ") + " ne correspondent pas à l'étape " + etape + ".");
+    if(!states.length) return;
+    const sum = genRows(states[0]).map(r => Object.assign({}, r, {ig:0, iff:0, cg:0, cf:0, ag:0, af:0}));
+    states.forEach(s => genRows(s).forEach((r, i) => ["ig","iff","cg","cf","ag","af"].forEach(f => sum[i][f] += r[f])));
+    upRows = withTotal(sum);
+    let h = `<div class="card"><h2>Écoles incluses (${states.length})</h2><div class="flexrow">${states.map(s => `<span class="pill">${esc(s.info.ecole || "Sans nom")}</span>`).join("")}</div></div>`;
+    h += `<div class="card"><h2>Synthèse générale de l'UP</h2><div class="scroll-x"><table class="se-table"><tr><th rowspan="2">EFFECTIF PAR COURS</th><th colspan="3">INSCRITS</th><th colspan="3">ONT COMPOSÉ</th><th colspan="3">ONT RÉUSSI</th><th colspan="3">TAUX DE RÉUSSITE</th></tr><tr>${"<th>G</th><th>F</th><th>T</th>".repeat(4)}</tr>`;
+    upRows.forEach(r => {
+      const g = genCells(r), has = (r.cg + r.cf) > 0;
+      h += `<tr class="${r.k === "TOTAL" ? "total-row" : ""}"><td class="lbl">${r.k}</td><td class="calc">${sh(r.ig)}</td><td class="calc">${sh(r.iff)}</td><td class="calc">${sh(g.it)}</td><td class="calc">${sh(r.cg)}</td><td class="calc">${sh(r.cf)}</td><td class="calc">${sh(g.ct)}</td><td class="calc">${sh(r.ag)}</td><td class="calc">${sh(r.af)}</td><td class="calc">${sh(g.at)}</td><td class="pct">${has ? g.rg : ""}</td><td class="pct">${has ? g.rf : ""}</td><td class="pct">${has ? g.rt : ""}</td></tr>`;
+    });
+    h += `</table></div><div style="margin-top:10px;"><button class="btn secondary" id="seUpPreview">👁️ Aperçu</button> <button class="btn secondary" id="seUpPdf">📄 Télécharger PDF</button></div></div>`;
+    $("seUpResult").innerHTML = h;
+    $("seUpPreview").addEventListener("click", () => previewOrSave(genSpec(upRows, true), true));
+    $("seUpPdf").addEventListener("click", () => previewOrSave(genSpec(upRows, true), false));
+  }
+
+  /* --- navigation et événements --- */
+  function showTab(t){
+    document.querySelectorAll("#seTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+    $("se-p-classes").style.display = t === "classes" ? "block" : "none";
+    $("se-p-ecole").style.display = t === "ecole" ? "block" : "none";
+    $("se-p-up").style.display = t === "up" ? "block" : "none";
+    if(t === "ecole"){ renderEcole(); $("seEcoleNote").textContent = etape >= 2 ? "Toutes les lignes (CI à CM2) viennent de la ligne ENSEMBLE de chaque fiche de classe." : "Les lignes CP à CM2 viennent de la ligne ENSEMBLE de chaque fiche de classe. Seule la ligne CI se saisit ici."; }
+  }
+  window.openSyntheseEtape = function(n){
+    etape = n; cls = activeClasses()[0]; load();
+    if(!st.info.ecole && window.UPCurrentSchoolName){ st.info.ecole = window.UPCurrentSchoolName; }
+    $("seTitle").textContent = "📊 Synthèse d'évaluation d'étape " + n;
+    const i = st.info;
+    ["zone","up","ecole","annee","circ","lieu","date"].forEach(f => { $("se-" + f).value = i[f]; });
+    $("seCodeOut").value = ""; $("seUpResult").innerHTML = ""; $("seSlots").innerHTML = ""; slotN = 0;
+    for(let k = 0; k < 4; k++) addSlot();
+    $("seSaved").textContent = "Enregistrement automatique actif.";
+    showTab("classes"); renderClass();
+  };
+  ["zone","up","ecole","annee","circ","lieu","date"].forEach(f => $("se-" + f).addEventListener("input", e => { st.info[f] = e.target.value; save(); }));
+  $("se-ig").addEventListener("input", e => { st.classes[cls].ig = e.target.value; refreshClass(); save(); });
+  $("se-iff").addEventListener("input", e => { st.classes[cls].iff = e.target.value; refreshClass(); save(); });
+  $("seClassChips").addEventListener("click", e => { const c = e.target.dataset.cls; if(c){ cls = c; renderClass(); } });
+  $("seClassTable").addEventListener("input", e => {
+    const t = e.target; if(t.dataset.f === undefined) return;
+    const idx = +t.dataset.e, f = t.dataset.f, eprs = eprFor(cls), sc = st.classes[cls], rows = sc.rows, name = eprs[idx];
+    rows[name][f] = t.value;
+    if(f === "cg" || f === "cf"){
+      // « ont composé » : la première ligne saisie sert de modèle et se recopie sur les autres lignes ;
+      // une ligne modifiée à la main n'est plus touchée.
+      rows[name].auto = rows[name].auto || {}; rows[name].auto[f] = false;
+      const othersEmpty = eprs.every(n => n === name || rows[n][f] === "" || (rows[n].auto && rows[n].auto[f]));
+      if(!sc.master[f] || !rows[sc.master[f]] || (othersEmpty && sc.master[f] !== name && rows[sc.master[f]][f] === "")) sc.master[f] = name;
+      if(sc.master[f] === name){
+        eprs.forEach((n, j) => {
+          if(j === idx) return;
+          const r = rows[n]; r.auto = r.auto || {};
+          if(r[f] === "" || r.auto[f]){
+            r[f] = t.value; r.auto[f] = true;
+            const el = $("seClassTable").querySelector(`[data-e="${j}"][data-f="${f}"]`); if(el) el.value = t.value;
+          }
+        });
+      }
+    }
+    refreshClass(); save();
+  });
+  $("seEcoleTable").addEventListener("input", e => {
+    const t = e.target;
+    if(t.dataset.ci){ st.ci[t.dataset.ci] = t.value; refreshEcoleCI(); save(); }
+    else if(t.dataset.obsg){ st.obsGen[t.dataset.obsg] = t.value; save(); }
+  });
+  $("seTabs").addEventListener("click", e => { if(e.target.dataset.tab) showTab(e.target.dataset.tab); });
+  $("seClassPreview").addEventListener("click", () => previewOrSave(classSpec(cls), true));
+  $("seClassPdf").addEventListener("click", () => previewOrSave(classSpec(cls), false));
+  $("seEcolePreview").addEventListener("click", () => previewOrSave(genSpec(withTotal(genRows(st)), false), true));
+  $("seEcolePdf").addEventListener("click", () => previewOrSave(genSpec(withTotal(genRows(st)), false), false));
+  $("seGenCode").addEventListener("click", () => {
+    if(!st.info.ecole.trim()){ alert("Indiquez d'abord le nom de l'école en haut de la page."); return; }
+    $("seCodeOut").value = makeCode(); $("seCopyMsg").textContent = "";
+  });
+  $("seCopyCode").addEventListener("click", () => { if(!$("seCodeOut").value){ alert("Générez d'abord le code."); return; } copyText($("seCodeOut").value, $("seCopyMsg")); });
+  $("seAddSlot").addEventListener("click", addSlot);
+  $("seInsertMine").addEventListener("click", () => {
+    let empty = Array.from(document.querySelectorAll(".se-slot")).find(t => !t.value.trim());
+    if(!empty){ addSlot(); empty = Array.from(document.querySelectorAll(".se-slot")).find(t => !t.value.trim()); }
+    empty.value = makeCode();
+  });
+  $("seCompute").addEventListener("click", upCompute);
+  $("seBack").addEventListener("click", () => showView("view-dashboard"));
+  $("seBackupNow").addEventListener("click", shareBackup);
+
+  const pm = document.getElementById("pdfModal"); if(pm) document.body.appendChild(pm);
+})();
+
+</script>
+
+<script>
+/* ===== Portail UP Agbocodji 2 : comptes, droits, écrans ===== */
+function sha256(ascii){
+  function rightRotate(value, amount){ return (value>>>amount) | (value<<(32 - amount)); }
+  var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, result = '';
+  var words = [], asciiBitLength = ascii[lengthProperty]*8;
+  var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k[lengthProperty];
+  var isComposite = {};
+  for(var candidate = 2; primeCounter < 64; candidate++){
+    if(!isComposite[candidate]){
+      for(i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
+      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
+      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
+    }
+  }
+  ascii += '\x80';
+  while(ascii[lengthProperty]%64 - 56) ascii += '\x00';
+  for(i = 0; i < ascii[lengthProperty]; i++){
+    j = ascii.charCodeAt(i);
+    if(j>>8) return;
+    words[i>>2] |= j << ((3 - i)%4)*8;
+  }
+  words[words[lengthProperty]] = ((asciiBitLength/maxWord)|0);
+  words[words[lengthProperty]] = (asciiBitLength);
+  for(j = 0; j < words[lengthProperty];){
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for(i = 0; i < 64; i++){
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e&hash[5])^((~e)&hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15>>>3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2>>>10)))|0);
+      var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash = [(temp1 + temp2)|0].concat(hash);
+      hash[4] = (hash[4] + temp1)|0;
+    }
+    for(i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i])|0; }
+  }
+  for(i = 0; i < 8; i++){ for(j = 3; j + 1; j--){ var b = (hash[i]>>(j*8))&255; result += ((b < 16) ? 0 : '') + b.toString(16); } }
+  return result;
+}
+const SALT = "up-agbocodji2|";
+function hashPwd(id, mp){ return sha256(unescape(encodeURIComponent(SALT + id + ":" + mp))); }
+// Comptes d'origine : seules les empreintes (hash) des mots de passe d'origine sont dans le fichier
+const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}, {"id": "ecole1", "role": "ecole", "label": "École 1", "nom": "ECOLE 1", "h": "d7db5f5daba8610b1b27befe27492083da74872ec0c3fb0151e12c9c75054fb9"}, {"id": "ecole2", "role": "ecole", "label": "École 2", "nom": "ECOLE 2", "h": "e981f5e937ed6f045fd69dc3bc9c98e26a1f4d557b8070cfd9daeb0421303968"}, {"id": "ecole3", "role": "ecole", "label": "École 3", "nom": "ECOLE 3", "h": "8116fdd8b68275dedbc1fccb75e543a80837681806310c484b6a1d9fa35736b9"}, {"id": "ecole4", "role": "ecole", "label": "École 4", "nom": "ECOLE 4", "h": "280a6e575736b8fb3e752add45dc3240c412129916f38bd2fbc9e0bb5d05cddd"}]/*END_ACCOUNTS*/;
+
+const byId = id => document.getElementById(id);
+const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function lsGet(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+const ICONS = {
+  cal:'<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+  file:'<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+  clip:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  cloud:'<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>',
+  mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  chev:'<path d="m9 18 6-6-6-6"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>', x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+};
+const svg = (n, s) => `<svg width="${s||20}" height="${s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+let ME = null;
+function showView(id){
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  byId(id).classList.add("active");
+  if(id === "view-dashboard" && ME) renderDashboard();
+  window.scrollTo(0, 0);
+}
+const isAdmin = a => a.role === "rup" || a.role === "corup" || a.role === "secretaire";
+const canManage = a => a.role === "rup" || a.role === "corup";
+function accName(a){ if(a.role !== "ecole") return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
+function accHash(a){ return (lsGet("up_auth", {})[a.id]) || a.h; }
+function findAccount(nom){
+  const k = norm(nom); if(!k) return null;
+  return DEFAULT_ACCOUNTS.find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
+}
+function checkLogin(nom, mp){
+  const a = findAccount(nom); if(!a) return null;
+  return hashPwd(a.id, mp) === accHash(a) ? a : null;
+}
+
+/* ----- Accueil ----- */
+function renderHome(){
+  const t = lsGet("up_team", {});
+  const rows = [["rup","RUP"],["corup","Co-RUP"],["secretaire","Secrétaire"]].filter(([k]) => t[k] && (t[k].nom || t[k].photo)).map(([k, label]) => {
+    const p = t[k];
+    const av = p.photo ? `<img class="avatar" src="${p.photo}" alt="">` : `<div class="avatar-placeholder">👤</div>`;
+    return `<div class="team-row">${av}<div><div class="role">${label}</div><div class="pname">${esc2(p.nom || "")}</div></div></div>`;
+  });
+  byId("homeTeam").innerHTML = rows.length ? `<h3 class="sec-title" style="margin-top:22px;">Équipe de l'UP</h3>` + rows.join("") : "";
+}
+let fails = 0, lockUntil = 0;
+function loginErr(m){ byId("loginError").textContent = m; }
+function doLogin(){
+  const now = Date.now();
+  if(now < lockUntil){ loginErr("Trop d'essais. Réessayez dans " + Math.ceil((lockUntil - now) / 1000) + " s."); return; }
+  const a = checkLogin(byId("loginNom").value, byId("loginMp").value);
+  if(!a){
+    fails++;
+    if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); }
+    else loginErr("NOM ou mot de passe incorrect.");
+    return;
+  }
+  fails = 0; loginErr("");
+  lsSet("up_session", a.id);
+  byId("loginNom").value = ""; byId("loginMp").value = "";
+  enterDashboard(a);
+}
+byId("btnLogin").addEventListener("click", doLogin);
+["loginNom","loginMp"].forEach(id => byId(id).addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); }));
+byId("togglePwd").addEventListener("click", () => { const i = byId("loginMp"); i.type = i.type === "password" ? "text" : "password"; });
+
+/* ----- Tableau de bord ----- */
+const FICHE_TITLES = {
+  diagnostique:"Synthèse d'évaluation diagnostique", synthese1:"Synthèse d'évaluation d'étape 1", synthese2:"Synthèse d'évaluation d'étape 2",
+  synthese3:"Synthèse d'évaluation d'étape 3", epreuves:"Épreuves d'évaluation d'étape 1, 2, 3", seances:"Les séances d'UP"
+};
+const FICHE_IDS = Object.keys(FICHE_TITLES);
+function enterDashboard(a){
+  ME = a;
+  window.UPCurrentSchoolName = a.role === "ecole" ? accName(a) : "";
+  showView("view-dashboard");
+}
+function rc(go, ic, title, sub, kind, ttxt, tone){
+  return `<button class="rowcard" data-go="${go}"><div class="pastille ${tone || ""}">${svg(ic, 20)}</div>
+    <div class="rtxt"><b>${esc2(title)}</b>${sub ? `<span>${esc2(sub)}</span>` : ""}</div>
+    ${kind ? `<span class="tag ${kind}">${esc2(ttxt)}</span>` : ""}<span class="chev">${svg("chev", 18)}</span></button>`;
+}
+function renderDashboard(){
+  const a = ME; if(!a) return;
+  const isE = a.role === "ecole";
+  byId("dashTop").innerHTML = `<div class="grow"><div class="eyebrow">${isE ? "ESPACE ÉCOLE" : "ESPACE"}</div>
+    <div class="dtitle ${isE ? "caps" : ""}">${esc2(isE ? accName(a) : a.label)}</div>${isE ? `<div class="dsub">Vous pouvez modifier ce nom</div>` : ""}</div>
+    ${isE ? `<button class="icon-btn-w" data-go="name" title="Modifier le nom">${svg("pencil", 22)}</button>` : ""}
+    <button class="icon-btn-w" id="btnLogout" title="Se déconnecter">${svg("logout", 22)}</button>`;
+  byId("btnLogout").addEventListener("click", () => { localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); });
+
+  let h = "";
+  const bs = backupStatus();
+  if(lsGet("up_remind", true) && bs.warn) h += `<div class="banner warn"><span>${svg("shield", 18)}</span><span>Sauvegarde conseillée : ${esc2(bs.text.split(".")[0])}.</span><button data-go="backup">Sauvegarder</button></div>`;
+  if(accHash(a) === a.h) h += `<div class="banner gold"><span>${svg("key", 18)}</span><span>Vous utilisez encore le mot de passe d'origine.</span><button data-go="password">Changer</button></div>`;
+
+  if(isAdmin(a)){
+    const sc = lsGet("up_schools", []);
+    const nm = sc.reduce((n, s) => n + (s.membres || []).filter(m => m.nom).length, 0);
+    h += `<div class="stat3"><div><b>${sc.length}</b><span>Écoles</span></div><div><b>${nm}</b><span>Membres</span></div><div><b>${lsGet("up_presence", []).length}</b><span>Séances</span></div></div>`;
+    h += `<div class="grp-title">PILOTAGE</div>`;
+    h += rc("presence", "cal", "Présence d'UP", "Voir et modifier la liste des présences", "", "");
+    h += rc("rapport", "file", "Rapport d'UP", "Rédiger et consulter le rapport", "red", "Réservé");
+    if(canManage(a)) h += rc("manage", "users", "Gérer l'UP", "Équipe, écoles et membres", "gold", "RUP · Co-RUP");
+  } else {
+    h += `<div class="grp-title">VIE DE L'UP</div>`;
+    h += rc("presence", "cal", "Présence d'UP", "Consultation de la liste des présences", "blue", "Lecture seule");
+  }
+  h += `<div class="grp-title">FICHES</div>`;
+  h += rc("diagnostique", "clip", FICHE_TITLES.diagnostique, "Saisie, calcul automatique et PDF", "green", "Disponible");
+  ["synthese1","synthese2","synthese3"].forEach(id => { h += rc(id, "clip", FICHE_TITLES[id], "Fiches par classe, synthèse école et UP", "green", "Disponible"); });
+  h += rc("epreuves", "file", "Épreuves d'évaluation", canManage(a) ? "Déposer et consulter les épreuves des 3 étapes" : "Consulter les épreuves des 3 étapes", "green", "Disponible");
+  h += rc("seances", "cal", FICHE_TITLES.seances, "Modèle à venir", "gold", "À venir");
+  h += `<div class="grp-title">MON ESPACE</div>`;
+  if(isE) h += rc("name", "pencil", "Modifier le nom de mon école", "Ce nom sert aussi à se connecter", "", "");
+  h += rc("password", "key", "Changer mon mot de passe", isE ? "Réservé au directeur de l'école" : "", "", "");
+  h += rc("backup", "cloud", "Sauvegarde e-mail / Drive", bs.text.length > 70 ? "Dernière sauvegarde : voir le détail" : bs.text, bs.warn ? "gold" : "green", bs.warn ? "À faire" : "À jour", "gold");
+  byId("dashboardContent").innerHTML = h;
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-go]");
+  if(el){ go(el.dataset.go); return; }
+  const ac = e.target.closest("[data-act]");
+  if(ac) act(ac.dataset.act, ac);
+});
+function go(t){
+  const a = ME; if(!a) return;
+  if(t === "rapport" && !isAdmin(a)) return;
+  if(t === "manage" && !canManage(a)) return;
+  if(t === "name" && a.role !== "ecole") return;
+  if(t === "epreuves") return openEpreuves();
+  if(FICHE_IDS.indexOf(t) >= 0) return openFiche(t);
+  ({presence:openPresence, rapport:openRapport, manage:openManage, password:openPassword, name:openName, backup:openBackup})[t]();
+}
+function openPanel(id){
+  showView("view-fiche-detail");
+  document.querySelectorAll("#view-fiche-detail .fiche-content").forEach(x => { x.style.display = "none"; });
+  byId(id).style.display = "block";
+  window.scrollTo(0, 0);
+}
+byId("ficheBackTarget").addEventListener("click", () => showView("view-dashboard"));
+function openFiche(id){
+  if(/^synthese[123]$/.test(id)){ openPanel("fiche-synthese-etape"); openSyntheseEtape(+id.slice(-1)); return; }
+  if(id === "diagnostique"){ openPanel("fiche-diagnostique"); return; }
+  openPanel("fiche-placeholder");
+  byId("placeholderTitle").textContent = FICHE_TITLES[id];
+}
+
+/* ----- PDF simples ----- */
+function simplePdf(title, subtitle, sections, filename){
+  if(!window.jspdf){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
+  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"pt", format:"a4"});
+  const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = 48; let y = 56;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9.5);
+  doc.text("UNITÉ PÉDAGOGIQUE AGBOCODJI 2 — CIRCONSCRIPTION SCOLAIRE D'ABOMEY-CALAVI 5", mx, y); y += 28;
+  doc.setFontSize(15); const tl = doc.splitTextToSize(title, pw - 2*mx); doc.text(tl, pw/2, y, {align:"center"}); y += tl.length * 18 + 4;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+  if(subtitle){ doc.text(subtitle, pw/2, y, {align:"center"}); y += 24; }
+  sections.forEach(([h, t]) => {
+    if(!t) return;
+    if(y > ph - 90){ doc.addPage(); y = 56; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(h, mx, y); y += 16;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
+    doc.splitTextToSize(t, pw - 2*mx).forEach(l => { if(y > ph - 56){ doc.addPage(); y = 56; } doc.text(l, mx, y); y += 14; });
+    y += 12;
+  });
+  doc.save(filename);
+}
+
+/* ----- Présence (visible par tous, modifiable par RUP / Co-RUP / Secrétaire) ----- */
+function defaultSchools(){ return [1,2,3,4].map(i => ({nom:"École " + i, contact:"", membres:[{nom:"", fonction:"Directeur/Directrice"}]})); }
+function allMembers(){
+  const out = [];
+  lsGet("up_schools", defaultSchools()).forEach(s => (s.membres || []).forEach(m => { if(m.nom) out.push({nom:m.nom, ecole:s.nom, fonction:m.fonction || ""}); }));
+  return out;
+}
+const loadPresence = () => lsGet("up_presence", []);
+let presEdit = false, presMembers = [];
+function openPresence(){
+  presEdit = isAdmin(ME);
+  openPanel("fiche-presence-panel");
+  const b = byId("presenceBadge"); b.className = "tag " + (presEdit ? "" : "blue"); b.textContent = presEdit ? "Modifiable" : "Lecture seule";
+  byId("btnSavePresence").style.display = presEdit ? "" : "none";
+  byId("presenceNote").textContent = presEdit ? "Le modèle officiel d'export papier sera ajouté dès réception." : "Seuls le RUP, le Co-RUP et le Secrétaire peuvent modifier. Vous recevez les mises à jour par le « pack UP ».";
+  const recs = loadPresence();
+  if(presEdit){
+    byId("presenceDate").style.display = ""; byId("presenceDateSel").style.display = "none";
+    if(!byId("presenceDate").value) byId("presenceDate").value = new Date().toISOString().slice(0, 10);
+  } else {
+    byId("presenceDate").style.display = "none"; byId("presenceDateSel").style.display = "";
+    byId("presenceDateSel").innerHTML = recs.length ? recs.map(r => `<option value="${r.date}">${r.date}</option>`).join("") : `<option value="">Aucune séance</option>`;
+  }
+  renderPresence();
+}
+function currentPresDate(){ return presEdit ? byId("presenceDate").value : byId("presenceDateSel").value; }
+function renderPresence(){
+  const date = currentPresDate(), rec = loadPresence().find(r => r.date === date);
+  const key = m => m.nom + "|" + m.ecole;
+  let members;
+  if(presEdit) members = allMembers().map(m => ({...m, present: !!(rec && rec.entries.find(e => key(e) === key(m) && e.present))}));
+  else members = rec ? rec.entries : [];
+  presMembers = members;
+  const list = byId("presenceList");
+  if(!members.length){
+    list.innerHTML = `<div class="member-list-item"><span class="mmeta">${presEdit ? "Aucun membre renseigné. Ajoutez des membres dans « Gérer l'UP » (RUP ou Co-RUP), puis recevez le pack UP." : "Aucune présence enregistrée pour l'instant."}</span></div>`;
+  } else {
+    list.innerHTML = members.map((m, i) => `<div class="presence-row"><div class="pinfo"><div>${esc2(m.nom)}</div><div class="sub">${esc2(m.ecole)}</div></div>` +
+      (presEdit ? `<div class="toggle-switch ${m.present ? "on" : ""}" data-toggle="${i}"><div class="knob"></div></div>` : `<span class="tag ${m.present ? "" : "red"}">${m.present ? "Présent" : "Absent"}</span>`) + `</div>`).join("");
+    list.querySelectorAll("[data-toggle]").forEach(el => el.addEventListener("click", () => { el.classList.toggle("on"); presMembers[+el.dataset.toggle].present = el.classList.contains("on"); updPresSummary(); }));
+  }
+  updPresSummary(); renderPresHistory();
+}
+function updPresSummary(){
+  const n = presMembers.length, p = presMembers.filter(m => m.present).length;
+  byId("presenceSummary").innerHTML = n ? `<b>${p} présent${p > 1 ? "s" : ""} sur ${n}</b> · ${Math.round(p / n * 100)} %` : "Aucune donnée pour cette séance";
+}
+function renderPresHistory(){
+  const recs = loadPresence(), w = byId("presenceHistory");
+  w.innerHTML = recs.length ? recs.map(r => `<div class="history-item"><span>${r.date}</span><span>${r.entries.filter(e => e.present).length}/${r.entries.length} présents</span></div>`).join("") : `<p class="muted">Aucun enregistrement pour l'instant.</p>`;
+}
+byId("presenceDate").addEventListener("change", renderPresence);
+byId("presenceDateSel").addEventListener("change", renderPresence);
+byId("btnSavePresence").addEventListener("click", () => {
+  if(!isAdmin(ME)) return;
+  const date = byId("presenceDate").value; if(!date){ alert("Choisissez une date."); return; }
+  const entries = presMembers.map(m => ({nom:m.nom, ecole:m.ecole, present:!!m.present}));
+  const recs = loadPresence().filter(r => r.date !== date); recs.push({date, entries, by:ME.label});
+  recs.sort((a, b) => a.date < b.date ? 1 : -1); lsSet("up_presence", recs);
+  renderPresHistory(); alert("Présence enregistrée pour le " + date + ".");
+});
+byId("btnPresencePdf").addEventListener("click", () => {
+  if(!window.jspdf){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
+  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"pt", format:"a4"}), date = currentPresDate() || "";
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("LISTE DE PRÉSENCE — UP AGBOCODJI 2", 297, 44, {align:"center"});
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text("Séance du : " + date, 40, 66);
+  doc.autoTable({startY:78, head:[["N°","Nom et prénoms","École","Présent"]], body:presMembers.map((m, i) => [i + 1, m.nom, m.ecole, m.present ? "Oui" : "Non"]),
+    theme:"grid", styles:{fontSize:9, cellPadding:5, lineColor:[90,90,90], lineWidth:0.5, textColor:20}, headStyles:{fillColor:[255,255,255], textColor:20}, columnStyles:{0:{cellWidth:30}, 3:{cellWidth:60, halign:"center"}}});
+  doc.save("Presence_UP_" + date + ".pdf");
+});
+
+/* ----- Rapport d'UP (RUP / Co-RUP / Secrétaire uniquement) ----- */
+let rapCur = null;
+const loadRap = () => lsGet("up_rapports", []);
+function rapFields(){ return {titre:byId("rapTitre").value, dateLieu:byId("rapDateLieu").value, ordre:byId("rapOrdre").value, compte:byId("rapCompte").value, decisions:byId("rapDecisions").value}; }
+function rapFill(r){ byId("rapTitre").value = r ? r.titre : ""; byId("rapDateLieu").value = r ? r.dateLieu : ""; byId("rapOrdre").value = r ? r.ordre : ""; byId("rapCompte").value = r ? r.compte : ""; byId("rapDecisions").value = r ? r.decisions : ""; rapCur = r ? r.id : null; byId("rapMsg").textContent = ""; }
+function openRapport(){ if(!isAdmin(ME)) return; openPanel("fiche-rapport-panel"); rapFill(null); renderRapList(); }
+function renderRapList(){
+  const l = loadRap();
+  byId("rapList").innerHTML = l.length ? l.map(r => `<div class="history-item"><a href="#" data-rap="${r.id}" style="color:var(--accent); font-weight:700; text-decoration:none; flex:1;">${esc2(r.titre || "Sans titre")}<br><span class="muted">${esc2(r.dateLieu || "")}</span></a><button class="icon-btn" data-rapdel="${r.id}" title="Supprimer">✕</button></div>`).join("") : `<p class="muted">Aucun rapport enregistré.</p>`;
+  byId("rapList").querySelectorAll("[data-rap]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); rapFill(loadRap().find(r => r.id === a.dataset.rap)); window.scrollTo(0, 0); }));
+  byId("rapList").querySelectorAll("[data-rapdel]").forEach(b => b.addEventListener("click", () => { if(confirm("Supprimer ce rapport ?")){ lsSet("up_rapports", loadRap().filter(r => r.id !== b.dataset.rapdel)); if(rapCur === b.dataset.rapdel) rapFill(null); renderRapList(); } }));
+}
+byId("btnRapSave").addEventListener("click", () => {
+  if(!isAdmin(ME)) return;
+  const f = rapFields(); if(!f.titre.trim() && !f.compte.trim()){ byId("rapMsg").textContent = "Saisissez au moins un titre ou un compte rendu."; return; }
+  const l = loadRap(); const id = rapCur || ("r" + Date.now());
+  const rec = Object.assign({id, updated:new Date().toISOString()}, f), i = l.findIndex(r => r.id === id);
+  if(i >= 0) l[i] = rec; else l.unshift(rec);
+  lsSet("up_rapports", l); rapCur = id; renderRapList(); byId("rapMsg").textContent = "✓ Enregistré";
+});
+byId("btnRapNew").addEventListener("click", () => rapFill(null));
+byId("btnRapPdf").addEventListener("click", () => {
+  const f = rapFields();
+  simplePdf(f.titre || "RAPPORT DE LA SÉANCE D'UP", f.dateLieu, [["Ordre du jour", f.ordre], ["Compte rendu", f.compte], ["Décisions et suites à donner", f.decisions]], "Rapport_UP.pdf");
+});
+
+/* ----- Gérer l'UP (RUP / Co-RUP) ----- */
+function loadTeam(){ return lsGet("up_team", {}); }
+function saveTeam(t){ lsSet("up_team", t); }
+function compressImage(file, maxW, cb){
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width), c = document.createElement("canvas");
+      c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", 0.75));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+let schools = [];
+function loadSchools(){ schools = lsGet("up_schools", null) || defaultSchools(); return schools; }
+function saveSchools(){ lsSet("up_schools", schools); }
+function openManage(){
+  if(!canManage(ME)) return;
+  openPanel("fiche-manage-panel");
+  const t = loadTeam();
+  ["rup","corup","secretaire"].forEach(r => { byId("manage-" + r + "-nom").value = (t[r] || {}).nom || ""; });
+  loadSchools(); renderSchools();
+}
+["rup","corup","secretaire"].forEach(role => {
+  byId("manage-" + role + "-nom").addEventListener("input", e => { const t = loadTeam(); t[role] = t[role] || {}; t[role].nom = e.target.value; saveTeam(t); });
+  byId("manage-" + role + "-photo").addEventListener("change", e => {
+    const f = e.target.files[0]; if(!f) return;
+    compressImage(f, 200, url => { const t = loadTeam(); t[role] = t[role] || {}; t[role].photo = url; saveTeam(t); alert("Photo enregistrée sur cet appareil."); });
+  });
+});
+function renderSchools(){
+  const wrap = byId("schoolsWrap");
+  wrap.innerHTML = schools.map((s, si) => `
+    <div class="school-card">
+      <button class="remove-school-btn" data-remove-school="${si}">Supprimer l'école</button>
+      <h3>École ${si + 1}</h3>
+      <label>Nom de l'école</label><input type="text" data-school-nom="${si}" value="${esc2(s.nom)}" placeholder="Nom de l'école">
+      <label>Contact (téléphone / e-mail)</label><input type="text" data-school-contact="${si}" value="${esc2(s.contact)}" placeholder="Ex : +229 XX XX XX XX">
+      <label>Membres</label>
+      <div>${s.membres.map((m, mi) => `<div class="member-row"><input type="text" data-member-nom="${si}:${mi}" value="${esc2(m.nom)}" placeholder="Nom"><input type="text" data-member-fonction="${si}:${mi}" value="${esc2(m.fonction)}" placeholder="Fonction"><button class="icon-btn" data-remove-member="${si}:${mi}" title="Retirer">✕</button></div>`).join("")}</div>
+      <button class="btn small secondary" data-add-member="${si}">+ Ajouter un membre</button>
+    </div>`).join("");
+  wrap.querySelectorAll("[data-school-nom]").forEach(el => el.addEventListener("input", e => { schools[+e.target.dataset.schoolNom].nom = e.target.value; saveSchools(); }));
+  wrap.querySelectorAll("[data-school-contact]").forEach(el => el.addEventListener("input", e => { schools[+e.target.dataset.schoolContact].contact = e.target.value; saveSchools(); }));
+  wrap.querySelectorAll("[data-member-nom]").forEach(el => el.addEventListener("input", e => { const [si, mi] = e.target.dataset.memberNom.split(":").map(Number); schools[si].membres[mi].nom = e.target.value; saveSchools(); }));
+  wrap.querySelectorAll("[data-member-fonction]").forEach(el => el.addEventListener("input", e => { const [si, mi] = e.target.dataset.memberFonction.split(":").map(Number); schools[si].membres[mi].fonction = e.target.value; saveSchools(); }));
+  wrap.querySelectorAll("[data-remove-member]").forEach(el => el.addEventListener("click", e => { const [si, mi] = e.target.dataset.removeMember.split(":").map(Number); schools[si].membres.splice(mi, 1); saveSchools(); renderSchools(); }));
+  wrap.querySelectorAll("[data-add-member]").forEach(el => el.addEventListener("click", e => { schools[+e.target.dataset.addMember].membres.push({nom:"", fonction:""}); saveSchools(); renderSchools(); }));
+  wrap.querySelectorAll("[data-remove-school]").forEach(el => el.addEventListener("click", e => { if(confirm("Supprimer cette école ?")){ schools.splice(+e.target.dataset.removeSchool, 1); saveSchools(); renderSchools(); } }));
+}
+byId("btnAddSchool").addEventListener("click", () => { schools.push({nom:"École " + (schools.length + 1), contact:"", membres:[{nom:"", fonction:""}]}); saveSchools(); renderSchools(); });
+
+/* ----- Mot de passe (chaque directeur modifie le sien) ----- */
+function pwdRulesHtml(){
+  const n = byId("pwdNew").value, n2 = byId("pwdNew2").value;
+  const r = [[n.length >= 8, "8 caractères minimum"], [/\d/.test(n), "Au moins un chiffre"], [n.length > 0 && n === n2, "Les deux saisies sont identiques"]];
+  byId("pwdRules").innerHTML = r.map(([ok, t]) => `<div class="${ok ? "ok" : "ko"}">${svg(ok ? "check" : "x", 16)}<span>${t}</span></div>`).join("");
+}
+function openPassword(){
+  openPanel("fiche-password-panel");
+  ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); byId("pwdError").textContent = "";
+  byId("pwdIntro").style.display = accHash(ME) === ME.h ? "" : "none";
+  pwdRulesHtml();
+}
+["pwdNew","pwdNew2"].forEach(i => byId(i).addEventListener("input", pwdRulesHtml));
+byId("btnPwdSave").addEventListener("click", () => {
+  const err = m => { byId("pwdError").textContent = m; };
+  const o = byId("pwdOld").value, n = byId("pwdNew").value, n2 = byId("pwdNew2").value;
+  if(hashPwd(ME.id, o) !== accHash(ME)) return err("Le mot de passe actuel est incorrect.");
+  if(n.length < 8 || !/\d/.test(n)) return err("Le nouveau mot de passe doit avoir au moins 8 caractères et un chiffre.");
+  if(n !== n2) return err("Les deux nouveaux mots de passe ne sont pas identiques.");
+  if(hashPwd(ME.id, n) === ME.h) return err("Choisissez un mot de passe différent de celui d'origine.");
+  const auth = lsGet("up_auth", {}); auth[ME.id] = hashPwd(ME.id, n); lsSet("up_auth", auth);
+  ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); pwdRulesHtml(); err("");
+  alert("Mot de passe modifié. Utilisez-le à la prochaine connexion.");
+  showView("view-dashboard");
+});
+
+/* ----- Nom de l'école (visible et modifiable dans l'espace école) ----- */
+function openName(){ if(ME.role !== "ecole") return; openPanel("fiche-name-panel"); byId("schoolNameInput").value = accName(ME); byId("nameError").textContent = ""; }
+byId("btnNameSave").addEventListener("click", () => {
+  const v = byId("schoolNameInput").value.trim().replace(/\s+/g, " "), err = m => { byId("nameError").textContent = m; };
+  if(v.length < 2) return err("Le nom est trop court.");
+  const k = norm(v);
+  if(DEFAULT_ACCOUNTS.some(a => a.id !== ME.id && (norm(accName(a)) === k || norm(a.label) === k || norm(a.nom) === k))) return err("Ce nom est déjà utilisé par un autre espace.");
+  const names = lsGet("up_names", {}); names[ME.id] = v; lsSet("up_names", names);
+  window.UPCurrentSchoolName = v;
+  alert("Nom enregistré. Pour vous connecter, utilisez désormais ce nom dans le champ NOM.");
+  showView("view-dashboard");
+});
+
+/* ----- Sauvegarde e-mail / Drive + pack UP ----- */
+function openBackup(){ openPanel("fiche-backup-panel"); renderBackup(); }
+function brow(a, ic, title, sub){
+  return `<button class="rowcard" data-act="${a}"><div class="pastille">${svg(ic, 20)}</div><div class="rtxt"><b>${title}</b><span>${sub}</span></div><span class="chev">${svg("chev", 18)}</span></button>`;
+}
+function renderBackup(){
+  const s = backupStatus(), remind = lsGet("up_remind", true);
+  let h = `<div class="${s.warn ? "warnbox" : "okbox"}"><b>${s.warn ? "Pensez à sauvegarder" : "Données protégées"}</b><br>${esc2(s.text)}</div>`;
+  h += `<div class="grp-title">CHOISIR OÙ ENVOYER</div>`;
+  h += brow("bk-mail", "mail", "Envoyer par e-mail", "Ouvre le menu de partage : choisissez Gmail ou votre messagerie, le fichier est joint.");
+  h += brow("bk-drive", "cloud", "Enregistrer sur Google Drive", "Choisissez Drive dans le menu de partage de votre téléphone.");
+  h += brow("bk-download", "download", "Télécharger sur l'appareil", "Fichier .json à conserver en lieu sûr.");
+  h += `<label class="rowcard" style="cursor:pointer;"><div class="pastille">${svg("upload", 20)}</div><div class="rtxt"><b>Restaurer une sauvegarde</b><span>Remplace les données de cet appareil par celles d'un fichier .json.</span></div><span class="chev">${svg("chev", 18)}</span><input type="file" accept=".json,application/json" id="bkRestoreFile" style="display:none;"></label>`;
+  h += `<div class="rowcard" style="cursor:default;"><div class="rtxt"><b>Rappel de sauvegarde</b><span>Une alerte s'affiche si aucune sauvegarde depuis 3 jours.</span></div><button class="switch ${remind ? "on" : ""}" data-act="bk-remind" aria-label="Activer le rappel"><i></i></button></div>`;
+  h += `<div class="grp-title">DONNÉES PARTAGÉES DE L'UP</div><div class="card"><p class="muted" style="margin:0 0 8px;">Le « pack UP » contient l'équipe, la liste des écoles et des membres, les présences et les épreuves déposées. Le rapport d'UP et les mots de passe n'y sont jamais inclus.</p>`;
+  if(isAdmin(ME)) h += `<button class="btn" data-act="pack-send">Envoyer le pack UP aux écoles</button>`;
+  h += `<label class="btn secondary" style="margin-top:8px;">Recevoir un pack UP<input type="file" accept=".json,application/json" id="packFile" style="display:none;"></label></div>`;
+  byId("bkBody").innerHTML = h;
+  byId("bkRestoreFile").addEventListener("change", e => { if(e.target.files[0]) importBackupFile(e.target.files[0]); });
+  byId("packFile").addEventListener("change", e => { if(e.target.files[0]) importPackFile(e.target.files[0]); });
+}
+async function act(a, el){
+  if(a === "bk-mail") await backupByMail();
+  else if(a === "bk-drive") await backupToDrive();
+  else if(a === "bk-download") downloadBackup();
+  else if(a === "bk-remind") lsSet("up_remind", !lsGet("up_remind", true));
+  else if(a === "pack-send") await sharePack();
+  if(byId("fiche-backup-panel").style.display !== "none") renderBackup();
+}
+window.refreshBackupStatus = () => { if(byId("fiche-backup-panel") && byId("fiche-backup-panel").style.display !== "none") renderBackup(); };
+
+
+/* ----- Épreuves d'évaluation (déposées par le RUP / Co-RUP, visibles par tous) ----- */
+let epEtape = 1;
+function fmtSize(n){ return n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko"; }
+function openEpreuves(){ openPanel("fiche-epreuves-panel"); epEtape = 1; byId("epMsg").textContent = ""; renderEpreuves(); }
+async function renderEpreuves(){
+  const mng = canManage(ME);
+  byId("epChips").innerHTML = [1, 2, 3].map(n => `<button data-ep="${n}" class="${n === epEtape ? "active" : ""}">Étape ${n}</button>`).join("");
+  byId("epAdd").style.display = mng ? "" : "none";
+  let list = [];
+  try{ list = (await fAll()).filter(r => r.etape === epEtape).sort((a, b) => b.date.localeCompare(a.date)); }
+  catch(e){ byId("epList").innerHTML = `<p class="muted">Le stockage de fichiers n'est pas disponible sur ce navigateur.</p>`; return; }
+  byId("epList").innerHTML = list.length ? list.map(r => `<div class="rowcard" style="cursor:default;"><div class="pastille">${svg("file", 20)}</div><div class="rtxt"><b>${esc2(r.titre)}</b><span>${esc2(r.classe)} · ${esc2(r.nom)} · ${fmtSize(r.size)}</span></div><button class="btn small" data-epopen="${r.id}" style="margin:0;">Télécharger</button>${mng ? `<button class="icon-btn" data-epdel="${r.id}" title="Supprimer">✕</button>` : ""}</div>`).join("")
+    : `<p class="muted">Aucune épreuve déposée pour l'étape ${epEtape}.${mng ? "" : " Le RUP et le Co-RUP les publient ici ; recevez-les avec le pack UP."}</p>`;
+}
+byId("fiche-epreuves-panel").addEventListener("click", async e => {
+  const chip = e.target.closest("[data-ep]"), op = e.target.closest("[data-epopen]"), dl = e.target.closest("[data-epdel]");
+  if(chip){ epEtape = +chip.dataset.ep; renderEpreuves(); }
+  else if(op){
+    const r = (await fAll()).find(x => x.id === op.dataset.epopen); if(!r) return;
+    saveBlobAsFile(r.blob, r.nom);
+  } else if(dl && canManage(ME)){
+    if(confirm("Supprimer cette épreuve ?")){ await fDel(dl.dataset.epdel); renderEpreuves(); }
+  }
+});
+byId("btnEpAdd").addEventListener("click", async () => {
+  if(!canManage(ME)) return;
+  const f = byId("epFile").files[0], msg = byId("epMsg");
+  if(!f){ msg.textContent = "Choisissez un fichier."; return; }
+  if(f.size > 15 * 1048576){ msg.textContent = "Fichier trop lourd (15 Mo maximum)."; return; }
+  const titre = byId("epTitre").value.trim() || f.name.replace(/\.[^.]+$/, "");
+  try{
+    await fPut({id:"e" + Date.now(), etape:epEtape, classe:byId("epClasse").value, titre, nom:f.name, type:f.type, size:f.size, date:new Date().toISOString(), by:ME.label, blob:f});
+  }catch(err){ msg.textContent = "Dépôt impossible sur ce navigateur."; return; }
+  byId("epTitre").value = ""; byId("epFile").value = "";
+  msg.textContent = "✓ Déposée à l'étape " + epEtape + ". Envoyez le pack UP pour que les écoles la reçoivent.";
+  renderEpreuves();
+});
+
+/* ----- Démarrage ----- */
+localStorage.removeItem("up_current_space");
+renderHome();
+(function(){
+  const sid = lsGet("up_session", null), a = DEFAULT_ACCOUNTS.find(x => x.id === sid);
+  if(a) enterDashboard(a); else showView("view-public");
+})();
+
+</script>
+
+
+
+</body>
+</html>
