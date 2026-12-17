@@ -1841,48 +1841,15 @@ function importPackFile(file){
 
 <script>
 /* ===== Portail UP Agbocodji 2 : comptes, droits, écrans ===== */
-function sha256(ascii){
-  function rightRotate(value, amount){ return (value>>>amount) | (value<<(32 - amount)); }
-  var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, result = '';
-  var words = [], asciiBitLength = ascii[lengthProperty]*8;
-  var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k[lengthProperty];
-  var isComposite = {};
-  for(var candidate = 2; primeCounter < 64; candidate++){
-    if(!isComposite[candidate]){
-      for(i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
-      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
-      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
-    }
-  }
-  ascii += '\x80';
-  while(ascii[lengthProperty]%64 - 56) ascii += '\x00';
-  for(i = 0; i < ascii[lengthProperty]; i++){
-    j = ascii.charCodeAt(i);
-    if(j>>8) return;
-    words[i>>2] |= j << ((3 - i)%4)*8;
-  }
-  words[words[lengthProperty]] = ((asciiBitLength/maxWord)|0);
-  words[words[lengthProperty]] = (asciiBitLength);
-  for(j = 0; j < words[lengthProperty];){
-    var w = words.slice(j, j += 16), oldHash = hash;
-    hash = hash.slice(0, 8);
-    for(i = 0; i < 64; i++){
-      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
-      var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e&hash[5])^((~e)&hash[6])) + k[i]
-        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15>>>3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2>>>10)))|0);
-      var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
-      hash = [(temp1 + temp2)|0].concat(hash);
-      hash[4] = (hash[4] + temp1)|0;
-    }
-    for(i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i])|0; }
-  }
-  for(i = 0; i < 8; i++){ for(j = 3; j + 1; j--){ var b = (hash[i]>>(j*8))&255; result += ((b < 16) ? 0 : '') + b.toString(16); } }
-  return result;
-}
-const SALT = "up-agbocodji2|";
-function hashPwd(id, mp){ return sha256(unescape(encodeURIComponent(SALT + id + ":" + mp))); }
-// Comptes d'origine : seules les empreintes (hash) des mots de passe d'origine sont dans le fichier
-const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}, {"id": "ecole1", "role": "ecole", "label": "École 1", "nom": "ECOLE 1", "h": "d7db5f5daba8610b1b27befe27492083da74872ec0c3fb0151e12c9c75054fb9"}, {"id": "ecole2", "role": "ecole", "label": "École 2", "nom": "ECOLE 2", "h": "e981f5e937ed6f045fd69dc3bc9c98e26a1f4d557b8070cfd9daeb0421303968"}, {"id": "ecole3", "role": "ecole", "label": "École 3", "nom": "ECOLE 3", "h": "8116fdd8b68275dedbc1fccb75e543a80837681806310c484b6a1d9fa35736b9"}, {"id": "ecole4", "role": "ecole", "label": "École 4", "nom": "ECOLE 4", "h": "280a6e575736b8fb3e752add45dc3240c412129916f38bd2fbc9e0bb5d05cddd"}]/*END_ACCOUNTS*/;
+const DEFAULT_ACCOUNTS = [
+  {id:"rup", role:"rup", label:"RUP", nom:"RUP"},
+  {id:"corup", role:"corup", label:"Co-RUP", nom:"CORUP"},
+  {id:"secretaire", role:"secretaire", label:"Secrétaire", nom:"SECRETAIRE"},
+  {id:"ecole1", role:"ecole", label:"École 1", nom:"ECOLE 1"},
+  {id:"ecole2", role:"ecole", label:"École 2", nom:"ECOLE 2"},
+  {id:"ecole3", role:"ecole", label:"École 3", nom:"ECOLE 3"},
+  {id:"ecole4", role:"ecole", label:"École 4", nom:"ECOLE 4"}
+];
 
 const byId = id => document.getElementById(id);
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -1919,14 +1886,9 @@ function showView(id){
 const isAdmin = a => a.role === "rup" || a.role === "corup" || a.role === "secretaire";
 const canManage = a => a.role === "rup" || a.role === "corup";
 function accName(a){ if(a.role !== "ecole") return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
-function accHash(a){ return (lsGet("up_auth", {})[a.id]) || a.h; }
 function findAccount(nom){
   const k = norm(nom); if(!k) return null;
   return DEFAULT_ACCOUNTS.find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
-}
-function checkLogin(nom, mp){
-  const a = findAccount(nom); if(!a) return null;
-  return hashPwd(a.id, mp) === accHash(a) ? a : null;
 }
 
 /* ----- Accueil ----- */
@@ -1941,14 +1903,41 @@ function renderHome(){
 }
 let fails = 0, lockUntil = 0;
 function loginErr(m){ byId("loginError").textContent = m; }
-function doLogin(){
+async function authRequest(path, payload){
+  let response;
+  try{
+    response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+  }catch(e){
+    throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion.");
+  }
+  let data = {};
+  try{ data = await response.json(); }catch(e){}
+  if(!response.ok){
+    const error = new Error(data.error || "La demande a échoué.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+async function doLogin(){
   const now = Date.now();
   if(now < lockUntil){ loginErr("Trop d'essais. Réessayez dans " + Math.ceil((lockUntil - now) / 1000) + " s."); return; }
-  const a = checkLogin(byId("loginNom").value, byId("loginMp").value);
+  const a = findAccount(byId("loginNom").value);
   if(!a){
     fails++;
     if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); }
     else loginErr("NOM ou mot de passe incorrect.");
+    return;
+  }
+  try{
+    const result = await authRequest("/api/auth/login", {accountId:a.id, password:byId("loginMp").value});
+    a.needsPasswordChange = result.needsPasswordChange;
+  }catch(e){
+    if(e.status === 401){
+      fails++;
+      if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); }
+      else loginErr(e.message);
+    }else loginErr(e.message || "Connexion au serveur impossible.");
     return;
   }
   fails = 0; loginErr("");
@@ -1988,7 +1977,7 @@ function renderDashboard(){
   let h = "";
   const bs = backupStatus();
   if(lsGet("up_remind", true) && bs.warn) h += `<div class="banner warn"><span>${svg("shield", 18)}</span><span>Sauvegarde conseillée : ${esc2(bs.text.split(".")[0])}.</span><button data-go="backup">Sauvegarder</button></div>`;
-  if(accHash(a) === a.h) h += `<div class="banner gold"><span>${svg("key", 18)}</span><span>Vous utilisez encore le mot de passe d'origine.</span><button data-go="password">Changer</button></div>`;
+  if(a.needsPasswordChange) h += `<div class="banner gold"><span>${svg("key", 18)}</span><span>Vous utilisez encore le mot de passe d'origine.</span><button data-go="password">Changer</button></div>`;
 
   if(isAdmin(a)){
     const sc = lsGet("up_schools", []);
@@ -2225,19 +2214,27 @@ function pwdRulesHtml(){
 function openPassword(){
   openPanel("fiche-password-panel");
   ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); byId("pwdError").textContent = "";
-  byId("pwdIntro").style.display = accHash(ME) === ME.h ? "" : "none";
+  byId("pwdIntro").style.display = ME.needsPasswordChange ? "" : "none";
   pwdRulesHtml();
 }
 ["pwdNew","pwdNew2"].forEach(i => byId(i).addEventListener("input", pwdRulesHtml));
-byId("btnPwdSave").addEventListener("click", () => {
+byId("btnPwdSave").addEventListener("click", async () => {
   const err = m => { byId("pwdError").textContent = m; };
   const o = byId("pwdOld").value, n = byId("pwdNew").value, n2 = byId("pwdNew2").value;
-  if(hashPwd(ME.id, o) !== accHash(ME)) return err("Le mot de passe actuel est incorrect.");
   if(n.length < 8 || !/\d/.test(n)) return err("Le nouveau mot de passe doit avoir au moins 8 caractères et un chiffre.");
   if(n !== n2) return err("Les deux nouveaux mots de passe ne sont pas identiques.");
-  if(hashPwd(ME.id, n) === ME.h) return err("Choisissez un mot de passe différent de celui d'origine.");
-  const auth = lsGet("up_auth", {}); auth[ME.id] = hashPwd(ME.id, n); lsSet("up_auth", auth);
+  const button = byId("btnPwdSave");
+  button.disabled = true;
+  try{
+    await authRequest("/api/auth/change-password", {accountId:ME.id, currentPassword:o, newPassword:n});
+  }catch(e){
+    err(e.message || "Enregistrement impossible.");
+    button.disabled = false;
+    return;
+  }
+  ME.needsPasswordChange = false;
   ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); pwdRulesHtml(); err("");
+  button.disabled = false;
   alert("Mot de passe modifié. Utilisez-le à la prochaine connexion.");
   showView("view-dashboard");
 });
