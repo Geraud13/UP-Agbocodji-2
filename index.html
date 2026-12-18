@@ -440,7 +440,7 @@ function askConfirm(message, yesLabel, onYes){
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
       </div>
-      <div class="hint">Au départ : prénom du directeur suivi de 2026. RUP, Co-RUP et Secrétaire : NOM = RUP, CORUP ou SECRETAIRE.</div>
+      <div class="hint">Au départ : mot de passe envoyé par le RUP. RUP, Co-RUP et Secrétaire : NOM = RUP, CORUP ou SECRETAIRE.</div>
       <div class="error-text" id="loginError"></div>
       <button class="btn" id="btnLogin" style="width:100%; margin:6px 0 0;">Se connecter</button>
     </div>
@@ -1350,6 +1350,18 @@ function previewSynthesePdf(){
         <p class="muted" style="margin-top:12px;">Pour que les écoles voient l'équipe, envoyez-leur le « pack UP » (menu Sauvegarde).</p>
       </div>
       <div class="card">
+        <h2>🔐 Comptes des écoles</h2>
+        <p class="muted">Créez le compte d'une école : le système génère un mot de passe par défaut, à envoyer au directeur. Il le changera à sa première connexion.</p>
+        <label>Nom de l'école</label><input type="text" id="acctNom" placeholder="Ex : EPP Agbocodji A">
+        <label>Nom du directeur</label><input type="text" id="acctDir" placeholder="Nom et prénoms">
+        <label>Numéro du directeur (WhatsApp)</label><input type="tel" id="acctTel" inputmode="tel" placeholder="Ex : 0197000000">
+        <p id="acctErr" style="color:#c0392b; margin:6px 0 0;"></p>
+        <button class="btn" id="btnAcctCreate" style="margin-top:8px;">Créer le compte</button>
+        <div id="acctCred"></div>
+        <h3 style="margin:18px 0 6px;">Comptes créés</h3>
+        <div id="acctList"></div>
+      </div>
+      <div class="card">
         <h2>🏫 Écoles membres</h2>
         <div id="schoolsWrap"></div>
         <button class="btn secondary" id="btnAddSchool">+ Ajouter une école</button>
@@ -1358,7 +1370,7 @@ function previewSynthesePdf(){
 
     <div id="fiche-password-panel" class="fiche-content" style="display:none;">
       <div class="panel-head"><h2>Mon mot de passe</h2></div>
-      <div class="infobox" id="pwdIntro">Au départ, le mot de passe est le prénom du directeur suivi de 2026. Changez-le dès la première connexion.</div>
+      <div class="infobox" id="pwdIntro">Au départ, votre mot de passe est celui que le RUP vous a envoyé. Changez-le dès la première connexion.</div>
       <div class="card">
         <label for="pwdOld">Mot de passe actuel</label>
         <input type="password" id="pwdOld" autocomplete="off">
@@ -1969,6 +1981,7 @@ const head = [[
     document.querySelectorAll("#seTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
     $("se-p-classes").style.display = t === "classes" ? "block" : "none";
     $("se-p-ecole").style.display = t === "ecole" ? "block" : "none";
+    if(t === "up" && !(typeof ME !== "undefined" && ME && canManage(ME))) t = "classes";
     $("se-p-up").style.display = t === "up" ? "block" : "none";
     $("se-p-view").style.display = t === "view" ? "block" : "none";
     if(t === "ecole"){ renderEcole(); $("seEcoleNote").textContent = etape >= 2 ? "Toutes les lignes (CI à CM2) viennent de la ligne ENSEMBLE de chaque fiche de classe." : "Les lignes CP à CM2 viennent de la ligne ENSEMBLE de chaque fiche de classe. Seule la ligne CI se saisit ici."; }
@@ -1980,7 +1993,9 @@ const head = [[
     const i = st.info;
     ["zone","up","ecole","annee","circ","lieu","date"].forEach(f => { $("se-" + f).value = i[f]; });
     loadUpInfo(); lastAgg = null; upViewer = null;
-    $("seLoadCloud").style.display = (typeof ME !== "undefined" && ME && isAdmin(ME)) ? "" : "none";
+    const mgr = typeof ME !== "undefined" && ME && canManage(ME);
+    $("seLoadCloud").style.display = mgr ? "" : "none";
+    document.querySelector('#seTabs [data-tab="up"]').style.display = mgr ? "" : "none";
     $("seCodeOut").value = ""; $("seUpResult").innerHTML = ""; $("seSlots").innerHTML = ""; slotN = 0; $("seViewResult").innerHTML = ""; $("seViewCode").value = "";
     for(let k = 0; k < 4; k++) addSlot();
     $("seSaved").textContent = "Enregistrement automatique actif.";
@@ -2074,7 +2089,7 @@ const head = [[
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   let auth = null, db = null, ok = false, muted = false, lastRef = 0;
   try{ firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore(); ok = true; }catch(e){ console.error("Firebase", e); }
-  const uid = () => (auth && auth.currentUser && auth.currentUser.email) ? auth.currentUser.email.split("@")[0] : null;
+  const uid = () => (auth && auth.currentUser && auth.currentUser.email) ? auth.currentUser.email.split("@")[0].split("_")[0] : null;
   const rawSet = (k, v) => { muted = true; try{ _set.call(localStorage, k, v); }catch(e){} muted = false; };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
 
@@ -2092,7 +2107,7 @@ const head = [[
     for(const k of Object.keys(pending)){
       const v = pending[k]; delete pending[k];
       try{
-        if(k === "up_names"){ const o = JSON.parse(v) || {}; if(o[id] != null) await withTimeout(db.doc("names/" + id).set({nom:o[id]}), 10000); }
+        if(k === "up_names"){ const o = JSON.parse(v) || {}; if(o[id] != null) await withTimeout(db.doc("names/" + id).set({nom:o[id]}, {merge:true}), 10000); }
         else if(k === "up_team") await withTimeout(db.doc("team/main").set({v}), 10000);
         else if(PER.includes(k)) await withTimeout(db.doc("acc/" + id + "/kv/" + k).set({v}), 10000);
         else await withTimeout(db.doc("shared/" + k).set({v}), 10000);
@@ -2108,8 +2123,8 @@ const head = [[
     if(!ok) return;
     try{
       const [n, t] = await Promise.all([withTimeout(db.collection("names").get(), 10000), withTimeout(db.doc("team/main").get(), 10000)]);
-      const names = {}; n.forEach(d => { if(d.data().nom) names[d.id] = d.data().nom; });
-      if(Object.keys(names).length) rawSet("up_names", JSON.stringify(names));
+      const names = {}, vers = {}; n.forEach(d => { if(d.data().nom){ names[d.id] = d.data().nom; vers[d.id] = d.data().v || "1"; } });
+      if(Object.keys(names).length){ rawSet("up_names", JSON.stringify(names)); rawSet("up_vers", JSON.stringify(vers)); }
       if(t.exists) rawSet("up_team", t.data().v);
     }catch(e){ console.warn("loadPublic", e); }
   }
@@ -2143,15 +2158,15 @@ const head = [[
   }
   async function login(a, pw){
     if(!ok) return {err:"Connexion en ligne indisponible."};
-    const email = a.id + DOM;
+    const email = (a.role === "ecole" ? a.id + "_" + (a.ver || "1") : a.id) + DOM;
     try{ await auth.signInWithEmailAndPassword(email, pw); }
     catch(e){
       const c = (e && e.code) || "";
       if(c === "auth/network-request-failed") return {err:"Pas de connexion internet."};
       if(c === "auth/too-many-requests") return {err:"Trop d'essais. Réessayez dans quelques minutes."};
       if(["auth/user-not-found","auth/invalid-credential","auth/wrong-password","auth/invalid-login-credentials"].includes(c)){
-        // première connexion de ce compte : le mot de passe d'origine crée le compte en ligne
-        if(hashPwd(a.id, pw) === a.h){
+        // RUP / Co-RUP / Secrétaire : première connexion avec le mot de passe d'origine
+        if(a.h && hashPwd(a.id, pw) === a.h){
           try{ await auth.createUserWithEmailAndPassword(email, pw); }catch(e2){ return {err:"NOM ou mot de passe incorrect."}; }
         } else return {err:"NOM ou mot de passe incorrect."};
       } else return {err:"Erreur de connexion (" + c + ")."};
@@ -2162,7 +2177,7 @@ const head = [[
   function restore(){
     return new Promise(res => {
       if(!ok) return res(null);
-      const un = auth.onAuthStateChanged(async u => { un(); if(!u || !u.email) return res(null); const id = u.email.split("@")[0]; await hydrate(id); res(id); });
+      const un = auth.onAuthStateChanged(async u => { un(); if(!u || !u.email) return res(null); const id = u.email.split("@")[0].split("_")[0]; await hydrate(id); res(id); });
     });
   }
   async function logout(){
@@ -2176,14 +2191,51 @@ const head = [[
     try{ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldp)); await u.updatePassword(newp); return {ok:true}; }
     catch(e){ const c = (e && e.code) || ""; return {err: /wrong|invalid-credential/.test(c) ? "Le mot de passe actuel est incorrect." : "Impossible de modifier le mot de passe (" + c + ")."}; }
   }
+  const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+  function genPwd(){
+    const C = "bcdfghjkmnpqrstvwxz", V = "aeiou";
+    return C[rnd(C.length)].toUpperCase() + V[rnd(5)] + C[rnd(C.length)] + V[rnd(5)] + C[rnd(C.length)] + V[rnd(5)] + String(10 + rnd(90));
+  }
+  async function secCreate(email, pw){   // crée le compte sans déconnecter le RUP
+    let sec; try{ sec = firebase.app("sec"); }catch(e){ sec = firebase.initializeApp(CFG, "sec"); }
+    const a = sec.auth(); await a.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    await a.createUserWithEmailAndPassword(email, pw); await a.signOut();
+  }
+  const mapSet = (key, id, val) => { let o = {}; try{ o = JSON.parse(localStorage.getItem(key) || "{}") || {}; }catch(e){} if(val == null) delete o[id]; else o[id] = val; rawSet(key, JSON.stringify(o)); };
+  async function createSchool(o){
+    const al = "abcdefghjkmnpqrstuvwxyz23456789";
+    const id = "e" + Array.from({length:6}, () => al[rnd(al.length)]).join(""), pw = genPwd();
+    await secCreate(id + "_1" + DOM, pw);
+    await db.doc("accounts/" + id).set({role:"ecole", nom:o.nom, directeur:o.directeur, tel:o.tel, ver:"1", created:Date.now()});
+    await db.doc("names/" + id).set({nom:o.nom, v:"1"});
+    mapSet("up_names", id, o.nom); mapSet("up_vers", id, "1");
+    return {id, pw};
+  }
+  async function listAccounts(){
+    const q = await withTimeout(db.collection("accounts").get(), 10000), out = [];
+    q.forEach(d => out.push(Object.assign({id:d.id}, d.data())));
+    return out.sort((a, b) => (a.created || 0) - (b.created || 0));
+  }
+  async function resetSchool(id){
+    const d = await db.doc("accounts/" + id).get(), nv = String((parseInt(d.data().ver, 10) || 1) + 1), pw = genPwd();
+    await secCreate(id + "_" + nv + DOM, pw);
+    await db.doc("accounts/" + id).update({ver:nv});
+    await db.doc("names/" + id).set({v:nv}, {merge:true});
+    mapSet("up_vers", id, nv);
+    return {pw};
+  }
+  async function deleteSchool(id){
+    await db.doc("accounts/" + id).delete(); await db.doc("names/" + id).delete();
+    mapSet("up_names", id, null); mapSet("up_vers", id, null);
+  }
   async function fetchSchoolStates(etape){
     const out = [];
-    for(const a of DEFAULT_ACCOUNTS.filter(x => x.role === "ecole")){
-      try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:accName(a), json:d.data().v}); }catch(e){ console.warn(a.id, e); }
+    for(const a of await listAccounts()){
+      try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:accName({id:a.id, role:"ecole", nom:a.nom}), json:d.data().v}); }catch(e){ console.warn(a.id, e); }
     }
     return out;
   }
-  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates};
+  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates, createSchool, listAccounts, resetSchool, deleteSchool};
 })();
 </script>
 
@@ -2230,7 +2282,7 @@ function sha256(ascii){
 const SALT = "up-agbocodji2|";
 function hashPwd(id, mp){ return sha256(unescape(encodeURIComponent(SALT + id + ":" + mp))); }
 // Comptes d'origine : seules les empreintes (hash) des mots de passe d'origine sont dans le fichier
-const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}, {"id": "ecole1", "role": "ecole", "label": "École 1", "nom": "ECOLE 1", "h": "d7db5f5daba8610b1b27befe27492083da74872ec0c3fb0151e12c9c75054fb9"}, {"id": "ecole2", "role": "ecole", "label": "École 2", "nom": "ECOLE 2", "h": "e981f5e937ed6f045fd69dc3bc9c98e26a1f4d557b8070cfd9daeb0421303968"}, {"id": "ecole3", "role": "ecole", "label": "École 3", "nom": "ECOLE 3", "h": "8116fdd8b68275dedbc1fccb75e543a80837681806310c484b6a1d9fa35736b9"}, {"id": "ecole4", "role": "ecole", "label": "École 4", "nom": "ECOLE 4", "h": "280a6e575736b8fb3e752add45dc3240c412129916f38bd2fbc9e0bb5d05cddd"}]/*END_ACCOUNTS*/;
+const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}]/*END_ACCOUNTS*/;
 
 const byId = id => document.getElementById(id);
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -2269,9 +2321,14 @@ const isAdmin = a => a.role === "rup" || a.role === "corup" || a.role === "secre
 const canManage = a => a.role === "rup" || a.role === "corup";
 function accName(a){ if(a.role !== "ecole") return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
 function accHash(a){ return (lsGet("up_pwdchg", {})[a.id]) ? "changed" : a.h; }
+function allAccounts(){
+  const n = lsGet("up_names", {}), v = lsGet("up_vers", {});
+  const dyn = Object.keys(n).filter(id => !DEFAULT_ACCOUNTS.some(a => a.id === id)).map(id => ({id, role:"ecole", label:"École", nom:n[id], ver:v[id] || "1"}));
+  return DEFAULT_ACCOUNTS.concat(dyn);
+}
 function findAccount(nom){
   const k = norm(nom); if(!k) return null;
-  return DEFAULT_ACCOUNTS.find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
+  return allAccounts().find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
 }
 function checkLogin(nom, mp){
   const a = findAccount(nom); if(!a) return null;
@@ -2385,7 +2442,7 @@ function openPanel(id){
 byId("ficheBackTarget").addEventListener("click", () => showView("view-dashboard"));
 function openFiche(id){
   if(/^synthese[123]$/.test(id)){ openPanel("fiche-synthese-etape"); openSyntheseEtape(+id.slice(-1)); return; }
-  if(id === "diagnostique"){ openPanel("fiche-diagnostique"); return; }
+  if(id === "diagnostique"){ openPanel("fiche-diagnostique"); const sb = document.querySelector('.tab-btn[data-tab="synthese"]'); if(sb) sb.style.display = canManage(ME) ? "" : "none"; return; }
   openPanel("fiche-placeholder");
   byId("placeholderTitle").textContent = FICHE_TITLES[id];
 }
@@ -2532,8 +2589,52 @@ function openManage(){
   openPanel("fiche-manage-panel");
   const t = loadTeam();
   ["rup","corup","secretaire"].forEach(r => { byId("manage-" + r + "-nom").value = (t[r] || {}).nom || ""; });
-  loadSchools(); renderSchools();
+  loadSchools(); renderSchools(); renderAccounts();
 }
+function credMsg(nom, dir, pw){ return "Bonjour " + (dir || "") + ",\nvoici vos accès au portail de l'UP Agbocodji 2 :\nLien : " + location.origin + "\nNOM : " + nom + "\nMot de passe : " + pw + "\nChangez ce mot de passe dès votre première connexion (menu « Changer mon mot de passe »)."; }
+function waLink(tel, text){ let d = String(tel || "").replace(/\D/g, ""); if(d && !d.startsWith("229")) d = "229" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(text); }
+function showCred(nom, dir, tel, pw){
+  const msg = credMsg(nom, dir, pw);
+  byId("acctCred").innerHTML = `<div class="infobox" style="margin-top:12px;"><b>Accès à envoyer au directeur</b><br>NOM : <b>${esc2(nom)}</b><br>Mot de passe : <b style="font-size:1.15rem; letter-spacing:.5px;">${esc2(pw)}</b><br><span class="muted">Ce mot de passe ne sera plus affiché : envoyez-le maintenant.</span>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;"><a class="btn small" target="_blank" rel="noopener" href="${esc2(waLink(tel, msg))}" style="text-decoration:none;">📲 Envoyer par WhatsApp</a><button class="btn small secondary" id="btnCredCopy">Copier le message</button></div></div>`;
+  byId("btnCredCopy").addEventListener("click", () => { if(navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Message copié")); });
+}
+let acctCache = [];
+async function renderAccounts(){
+  const box = byId("acctList"); box.innerHTML = '<p class="muted">Chargement…</p>';
+  try{ acctCache = await UPCloud.listAccounts(); }catch(e){ box.innerHTML = '<p class="muted">Impossible de charger la liste (connexion ?).</p>'; return; }
+  const nm = lsGet("up_names", {});
+  box.innerHTML = acctCache.length ? acctCache.map(a => `<div class="school-card"><b>${esc2(nm[a.id] || a.nom)}</b><div class="muted">Directeur : ${esc2(a.directeur || "—")} · ${esc2(a.tel || "—")}</div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button class="btn small secondary" data-acct-reset="${a.id}">🔑 Nouveau mot de passe</button><button class="btn small secondary" data-acct-del="${a.id}">Supprimer</button></div></div>`).join("") : '<p class="muted">Aucun compte école créé pour l\'instant.</p>';
+  box.querySelectorAll("[data-acct-reset]").forEach(b => b.addEventListener("click", async () => {
+    const a = acctCache.find(x => x.id === b.dataset.acctReset); if(!a) return;
+    if(!(await uiConfirm("Générer un nouveau mot de passe pour cette école ? L'ancien ne fonctionnera plus."))) return;
+    b.disabled = true;
+    try{ const r = await UPCloud.resetSchool(a.id); showCred(nm[a.id] || a.nom, a.directeur, a.tel, r.pw); byId("acctCred").scrollIntoView({behavior:"smooth", block:"center"}); }
+    catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
+    b.disabled = false;
+  }));
+  box.querySelectorAll("[data-acct-del]").forEach(b => b.addEventListener("click", async () => {
+    const a = acctCache.find(x => x.id === b.dataset.acctDel); if(!a) return;
+    if(!(await uiConfirm("Supprimer le compte de « " + (nm[a.id] || a.nom) + " » ? Le directeur ne pourra plus se connecter."))) return;
+    try{ await UPCloud.deleteSchool(a.id); renderAccounts(); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
+  }));
+}
+byId("btnAcctCreate").addEventListener("click", async () => {
+  const nom = byId("acctNom").value.trim().replace(/\s+/g, " "), dir = byId("acctDir").value.trim(), tel = byId("acctTel").value.trim(), err = m => { byId("acctErr").textContent = m; };
+  if(nom.length < 2) return err("Indiquez le nom de l'école.");
+  if(!dir) return err("Indiquez le nom du directeur.");
+  if(tel.replace(/\D/g, "").length < 8) return err("Indiquez un numéro de téléphone valide.");
+  if(findAccount(nom)) return err("Ce nom est déjà utilisé par un autre compte.");
+  err(""); const btn = byId("btnAcctCreate"); btn.disabled = true; btn.textContent = "Création…";
+  try{
+    const r = await UPCloud.createSchool({nom, directeur:dir, tel});
+    showCred(nom, dir, tel, r.pw);
+    ["acctNom","acctDir","acctTel"].forEach(i => { byId(i).value = ""; });
+    renderAccounts();
+  }catch(e){ err("Échec de la création (" + ((e && e.code) || "connexion ?") + ")."); }
+  btn.disabled = false; btn.textContent = "Créer le compte";
+});
 ["rup","corup","secretaire"].forEach(role => {
   byId("manage-" + role + "-nom").addEventListener("input", e => { const t = loadTeam(); t[role] = t[role] || {}; t[role].nom = e.target.value; saveTeam(t); });
   byId("manage-" + role + "-photo").addEventListener("change", e => {
@@ -2595,7 +2696,7 @@ byId("btnNameSave").addEventListener("click", () => {
   const v = byId("schoolNameInput").value.trim().replace(/\s+/g, " "), err = m => { byId("nameError").textContent = m; };
   if(v.length < 2) return err("Le nom est trop court.");
   const k = norm(v);
-  if(DEFAULT_ACCOUNTS.some(a => a.id !== ME.id && (norm(accName(a)) === k || norm(a.label) === k || norm(a.nom) === k))) return err("Ce nom est déjà utilisé par un autre espace.");
+  if(allAccounts().some(a => a.id !== ME.id && (norm(accName(a)) === k || norm(a.label) === k || norm(a.nom) === k))) return err("Ce nom est déjà utilisé par un autre espace.");
   const names = lsGet("up_names", {}); names[ME.id] = v; lsSet("up_names", names);
   window.UPCurrentSchoolName = v;
   alert("Nom enregistré. Pour vous connecter, utilisez désormais ce nom dans le champ NOM.");
@@ -2714,7 +2815,7 @@ localStorage.removeItem("up_current_space");
 renderHome();
 (async function(){
   await UPCloud.loadPublic(); renderHome();
-  const id = await UPCloud.restore(), a = DEFAULT_ACCOUNTS.find(x => x.id === id);
+  const id = await UPCloud.restore(), a = allAccounts().find(x => x.id === id);
   if(a) enterDashboard(a); else showView("view-public");
 })();
 
