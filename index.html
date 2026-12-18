@@ -2,8 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UP Agbocodji 2</title>
+<meta name="claude:search" content="Portail d'une unité pédagogique scolaire. Connexion par rôle (école, responsable, secrétaire), fiches de synthèse d'évaluation par classe, école et unité, présence, rapport, épreuves déposées et sauvegarde. Interface mobile verte et blanche avec illustration d'école.">
 <style>
 
 
@@ -351,9 +352,79 @@
   .rowcard .tag{margin-left:auto;}
   select.sel{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font-size:.95rem; font-family:inherit;}
   input[type=file]{font-size:.85rem; max-width:100%;}
+  :root{box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  #upToast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(20px + env(safe-area-inset-bottom,0px)); z-index:3000; max-width:min(92vw,460px); background:#1B2A22; color:#fff; padding:12px 16px; border-radius:12px; font-size:.88rem; line-height:1.4; box-shadow:0 6px 24px rgba(0,0,0,.3);}
+  #upConfirm{position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:3100; display:flex; align-items:center; justify-content:center; padding:20px;}
+  #upConfirm .box{background:#fff; color:#1B2A22; border-radius:16px; padding:20px; max-width:380px; width:100%;}
+  #upConfirm p{margin:0 0 16px; font-size:.95rem; line-height:1.45;}
+  #upConfirm .acts{display:flex; gap:8px; justify-content:flex-end;}
 </style>
 </head>
 <body>
+<script>
+/* Adaptation page publiée : messages dans la page, confirmations, téléchargements par la plateforme */
+function toast(msg){
+  let t = document.getElementById("upToast");
+  if(!t){ t = document.createElement("div"); t.id = "upToast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = String(msg); t.style.display = "block";
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = "none"; }, 6000);
+}
+window.alert = function(m){ toast(m); };
+function uiConfirm(msg){
+  return new Promise(res => {
+    const o = document.createElement("div"); o.id = "upConfirm";
+    o.innerHTML = '<div class="box"><p></p><div class="acts"><button class="btn secondary" data-v="0" style="margin:0;">Annuler</button><button class="btn" data-v="1" style="margin:0;">Confirmer</button></div></div>';
+    o.querySelector("p").textContent = String(msg);
+    o.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if(b){ o.remove(); res(b.dataset.v === "1"); } });
+    document.body.appendChild(o);
+  });
+}
+async function dlSave(filename, data){
+  if(window.claude && typeof window.claude.use === "function"){
+    try{
+      const d = await window.claude.use("downloads");
+      if(!d){ toast("Le téléchargement n'est pas disponible dans cette vue : ouvrez le portail dans un navigateur."); return false; }
+      await d.save({filename, data});
+      return true;
+    }catch(e){
+      if(e && e.code === "declined") return false;
+      if(e && e.code === "rejected_extension") toast("Ce type de fichier ne peut pas être téléchargé ici (." + String(filename).split(".").pop() + ").");
+      else toast("Téléchargement impossible : " + ((e && e.message) || "erreur"));
+      return false;
+    }
+  }
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+function savePdf(doc, name){ return dlSave(name, doc.output("blob")); }
+function dataUrlToBlob(u){
+  const p = u.split(","), mime = (p[0].match(/:(.*?);/) || [])[1] || "application/octet-stream", bin = atob(p[1]), a = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type:mime});
+}
+function askConfirm(message, yesLabel, onYes){
+  let m = document.getElementById("askConfirmModal");
+  if(m) m.remove();
+  m = document.createElement("div"); m.id = "askConfirmModal";
+  m.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px;";
+  m.innerHTML = '<div style="background:#fff; color:#111; border-radius:14px; padding:20px; max-width:340px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,.35); font-family:inherit;">'
+    + '<div data-m style="font-size:1.05rem; font-weight:800; margin-bottom:8px;"></div>'
+    + '<div style="display:flex; gap:8px; margin-top:16px;"><button data-n style="flex:1; padding:12px; border:1px solid #1f7a4d; border-radius:10px; background:#fff; color:#1f7a4d; font-weight:700; cursor:pointer;">Annuler</button>'
+    + '<button data-y style="flex:1; padding:12px; border:none; border-radius:10px; background:#c0392b; color:#fff; font-weight:700; cursor:pointer;"></button></div></div>';
+  m.querySelector("[data-m]").textContent = message;
+  m.querySelector("[data-y]").textContent = yesLabel || "Oui";
+  const close = () => m.remove();
+  m.querySelector("[data-n]").addEventListener("click", close);
+  m.querySelector("[data-y]").addEventListener("click", () => { close(); onYes(); });
+  m.addEventListener("click", e => { if(e.target === m) close(); });
+  document.body.appendChild(m);
+}
+</script>
+
 
 <div class="view active" id="view-public">
   <section class="home-login">
@@ -525,6 +596,9 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
@@ -1017,18 +1091,37 @@ function closePdfPreview(){
 }
 document.getElementById("btnPdfClosePreview").addEventListener("click", closePdfPreview);
 document.getElementById("btnPdfDownloadFromPreview").addEventListener("click", () => {
-  if(currentPdfDoc) currentPdfDoc.save(currentPdfFilename);
+  if(currentPdfDoc) savePdf(currentPdfDoc, currentPdfFilename);
 });
 
 function exportPdf(meta, gradesObj, schoolsList){
   const built = buildPdfDoc(meta, gradesObj, schoolsList);
   if(!built){ alert("Le module PDF n'a pas pu se charger (vérifiez la connexion internet) — réessayez."); return; }
-  built.doc.save(built.filename);
+  savePdf(built.doc, built.filename);
 }
-function previewPdf(meta, gradesObj, schoolsList){
-  const built = buildPdfDoc(meta, gradesObj, schoolsList);
-  if(!built){ alert("Le module PDF n'a pas pu se charger (vérifiez la connexion internet) — réessayez."); return; }
-  showPdfPreview(built.doc, built.filename);
+function previewPdf(meta, gradesObj, schoolsList){ showDiagHtmlPreview(meta, gradesObj, schoolsList); }
+function showDiagHtmlPreview(meta, gradesObj, schoolsList){
+  const e = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  let m = document.getElementById("dgPrev");
+  if(!m){
+    m = document.createElement("div"); m.id = "dgPrev";
+    m.style.cssText = "display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:1000; align-items:center; justify-content:center;";
+    m.innerHTML = '<div style="background:#fff; color:#111; width:98%; height:92%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden;"><div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#f1f1f1; border-bottom:1px solid #ccc; gap:8px;"><strong style="font-size:.9rem;">Aperçu avant téléchargement</strong><div style="display:flex; gap:6px;"><button id="dgPrevDl" style="padding:8px 12px; border:none; border-radius:8px; background:#1f7a4d; color:#fff; font-weight:700; cursor:pointer;">📄 Télécharger le PDF</button><button id="dgPrevClose" style="padding:8px 12px; border:1px solid #1f7a4d; border-radius:8px; background:#fff; color:#1f7a4d; font-weight:700; cursor:pointer;">Fermer</button></div></div><div id="dgPrevBody" style="flex:1; overflow:auto; padding:12px; background:#fff;"></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("dgPrevClose").addEventListener("click", () => { m.style.display = "none"; });
+    document.getElementById("dgPrevDl").addEventListener("click", () => { if(m._args) exportPdf(m._args[0], m._args[1], m._args[2]); });
+  }
+  m._args = [meta, gradesObj, schoolsList];
+  const labels = ["Inscrits","Ont composé","Expr. Écrite","%","Lecture","%","Dictée","%","Math.","%","Moyenne","Pourcentage"];
+  const rows = processDataToRows(gradesObj);
+  const th = (t, o) => '<th' + (o || "") + ' style="border:1px solid #333; padding:5px 3px; font-size:10px; background:#fff;">' + e(t) + '</th>';
+  let t = '<table style="border-collapse:collapse; min-width:1100px; width:100%; font-size:11px; text-align:center; color:#111;">';
+  t += '<tr>' + th("Cours", ' rowspan="3"') + th("", ' colspan="6"') + th("Ont atteint le seuil de réussite", ' colspan="30"') + '</tr>';
+  t += '<tr>' + labels.map(l => th(l, ' colspan="3"')).join("") + '</tr><tr>' + labels.map(() => th("G") + th("F") + th("T")).join("") + '</tr>';
+  rows.forEach((r, i) => { t += '<tr>' + r.map((c, j) => '<td style="border:1px solid #333; padding:9px 3px;' + (j === 0 ? 'text-align:left; font-weight:700;' : '') + (i === rows.length - 1 ? 'font-weight:800;' : '') + '">' + e(c) + '</td>').join("") + '</tr>'; });
+  t += '</table>';
+  document.getElementById("dgPrevBody").innerHTML = '<div style="min-width:1100px; font-size:12px; color:#111;"><div style="display:flex; justify-content:space-between;"><b>MINISTÈRE DES ENSEIGNEMENTS MATERNEL ET PRIMAIRE</b><b>RÉPUBLIQUE DU BÉNIN</b></div><div style="margin:2px 0;">CIRCONSCRIPTION SCOLAIRE DE : ' + e(meta.circonscription) + '</div><div style="text-align:center; font-weight:800; font-size:15px; text-decoration:underline; margin:10px 0;">Synthèse de l\'évaluation diagnostique</div><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>EPP : ' + e(meta.epp) + '</span><span>École : ' + e(meta.ecoleNom) + '</span><span>Année scolaire : ' + e(meta.annee) + '</span></div>' + t + '</div>';
+  m.style.display = "flex";
 }
 
 function exportSaisiePdf(){
@@ -1101,6 +1194,7 @@ function previewSynthesePdf(){
         <button data-tab="classes" class="active">Fiches par classe</button>
         <button data-tab="ecole">Synthèse école</button>
         <button data-tab="up">Synthèse UP</button>
+        <button data-tab="view">Consulter un code</button>
       </div>
 
       <!-- Fiches par classe -->
@@ -1142,14 +1236,43 @@ function previewSynthesePdf(){
         </div>
       </div>
 
+      <!-- Consulter un code d'école -->
+      <div id="se-p-view" style="display:none;">
+        <div class="card">
+          <h2>Consulter les fiches d'une école</h2>
+          <p class="muted">Collez le code d'une école : vous verrez toutes ses fiches (CI à CM2) et sa synthèse, telles qu'elle les a remplies.</p>
+          <textarea id="seViewCode" placeholder="Collez ici le code de l'école…"></textarea>
+          <button class="btn" id="seViewBtn">Afficher les fiches</button>
+        </div>
+        <div id="seViewResult"></div>
+      </div>
+
       <!-- Synthèse UP -->
       <div id="se-p-up" style="display:none;">
+        <div class="card">
+          <h2>En-tête de la synthèse UP</h2>
+          <p class="muted">Ces informations apparaissent sur les 7 fiches de l'UP (aperçu et PDF). Modifiez-les à tout moment : les fiches se mettent à jour.</p>
+          <div class="grid2">
+            <div><label>Zone</label><input type="text" id="up-zone" placeholder="Zone"></div>
+            <div><label>UP</label><input type="text" id="up-up"></div>
+          </div>
+          <div class="grid2">
+            <div><label>Circonscription scolaire</label><input type="text" id="up-circ"></div>
+            <div><label>Année scolaire</label><input type="text" id="up-annee" placeholder="2026-2027"></div>
+          </div>
+          <div class="grid2">
+            <div><label>Lieu</label><input type="text" id="up-lieu"></div>
+            <div><label>Date</label><input type="text" id="up-date" placeholder="ex : 12 décembre 2026"></div>
+          </div>
+          <div><label>Nom du/de la RUP (en bas de la synthèse UP)</label><input type="text" id="up-rup" placeholder="Nom et prénoms"></div>
+        </div>
         <div class="card">
           <h2>Synthèse de l'UP</h2>
           <p class="muted">Collez le code de chaque école (la vôtre incluse), puis calculez.</p>
           <div id="seSlots"></div>
           <button class="btn small secondary" id="seAddSlot">+ Ajouter une école</button>
           <button class="btn small secondary" id="seInsertMine">Insérer le code de mon école</button>
+          <button class="btn" id="seLoadCloud" style="margin-bottom:8px;">☁️ Charger automatiquement les écoles</button>
           <br>
           <button class="btn" id="seCompute">Calculer la synthèse UP</button>
         </div>
@@ -1269,8 +1392,8 @@ function previewSynthesePdf(){
         <input type="text" id="epTitre" placeholder="Ex : Épreuve de mathématiques">
         <label for="epClasse">Classe</label>
         <select id="epClasse" class="sel"><option value="Toutes les classes">Toutes les classes</option><option>CI</option><option>CP</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option></select>
-        <label for="epFile">Fichier (PDF, Word, Excel ou image — 15 Mo maximum)</label>
-        <input type="file" id="epFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
+        <label for="epFile">Fichier (PDF, Word .docx, Excel .xlsx ou image — 15 Mo maximum)</label>
+        <input type="file" id="epFile" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg">
         <div style="margin-top:10px;"><button class="btn" id="btnEpAdd">Déposer l'épreuve</button><span class="copy-msg" id="epMsg"></span></div>
         <p class="muted" style="margin-top:8px;">Seuls le RUP et le Co-RUP peuvent déposer. Les écoles reçoivent les épreuves avec le pack UP (menu Sauvegarde).</p>
       </div>
@@ -1303,7 +1426,7 @@ async function collectFiles(){
   try{ const out = []; for(const r of await fAll()){ const meta = Object.assign({}, r); delete meta.blob; meta.data = await blobToDataUrl(r.blob); out.push(meta); } return out; }catch(e){ return []; }
 }
 async function restoreFiles(files){
-  for(const f of (files || [])){ const meta = Object.assign({}, f); const data = meta.data; delete meta.data; meta.blob = await (await fetch(data)).blob(); await fPut(meta); }
+  for(const f of (files || [])){ const meta = Object.assign({}, f); const data = meta.data; delete meta.data; meta.blob = dataUrlToBlob(data); await fPut(meta); }
 }
 async function makeBackupFull(){ const b = makeBackup(); b.files = await collectFiles(); return b; }
 
@@ -1326,13 +1449,7 @@ function makeBackup(){
 function stamp(){ return new Date().toISOString().slice(0,10); }
 function backupFileName(){ return "UP-Agbocodji2_sauvegarde_" + stamp() + ".json"; }
 function markBackup(){ try{ localStorage.setItem("up_last_backup", new Date().toISOString()); }catch(e){} if(window.refreshBackupStatus) window.refreshBackupStatus(); }
-function saveBlobAsFile(blob, name){
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = name;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
+function saveBlobAsFile(blob, name){ return dlSave(name, blob); }
 // Menu de partage du téléphone (Gmail, Drive, WhatsApp…) ; à défaut, téléchargement du fichier
 async function shareFile(obj, name, title){
   const blob = new Blob([JSON.stringify(obj)], {type:"application/json"});
@@ -1369,11 +1486,11 @@ function importBackupFile(file){
     try{
       const obj = JSON.parse(e.target.result);
       if(!obj || obj.app !== "UP Agbocodji 2" || !obj.data) throw new Error("format");
-      if(!confirm("Restaurer cette sauvegarde ? Les données actuelles de cet appareil seront remplacées.")) return;
+      if(!(await uiConfirm("Restaurer cette sauvegarde ? Les données actuelles de cet appareil seront remplacées."))) return;
       Object.keys(obj.data).forEach(k => { if((k.indexOf("up_")===0 && BK_EXCLUDE.indexOf(k) < 0) || k==="diag_draft") localStorage.setItem(k, obj.data[k]); });
       await restoreFiles(obj.files);
       alert("Sauvegarde restaurée. La page va se recharger.");
-      location.reload();
+      setTimeout(() => location.reload(), 1600);
     }catch(err){ alert("Ce fichier n'est pas une sauvegarde valide du portail."); }
   };
   reader.readAsText(file);
@@ -1392,7 +1509,7 @@ async function sharePack(){
   PACK_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data[k] = v; });
   const files = await collectFiles();
   const mo = files.reduce((n, f) => n + f.data.length, 0) / 1048576;
-  if(mo > 40 && !confirm("Le pack UP est volumineux (environ " + Math.round(mo) + " Mo) : l'envoi par WhatsApp ou e-mail risque d'échouer. Continuer ?")) return "cancelled";
+  if(mo > 40 && !(await uiConfirm("Le pack UP est volumineux (environ " + Math.round(mo) + " Mo) : l'envoi par WhatsApp ou e-mail risque d'échouer. Continuer ?"))) return "cancelled";
   return shareFile({app:"UP Agbocodji 2 — pack", version:2, date:new Date().toISOString(), data, files}, "UP-pack_" + stamp() + ".json", "Pack UP Agbocodji 2");
 }
 function importPackFile(file){
@@ -1401,11 +1518,11 @@ function importPackFile(file){
     try{
       const obj = JSON.parse(e.target.result);
       if(!obj || obj.app !== "UP Agbocodji 2 — pack" || !obj.data) throw new Error("format");
-      if(!confirm("Mettre à jour l'équipe, la liste des écoles, les présences et les épreuves avec ce pack ?")) return;
+      if(!(await uiConfirm("Mettre à jour l'équipe, la liste des écoles, les présences et les épreuves avec ce pack ?"))) return;
       Object.keys(obj.data).forEach(k => { if(PACK_KEYS.indexOf(k) >= 0) localStorage.setItem(k, obj.data[k]); });
       await restoreFiles(obj.files);
       alert("Pack UP reçu. La page va se recharger.");
-      location.reload();
+      setTimeout(() => location.reload(), 1600);
     }catch(err){ alert("Ce fichier n'est pas un pack UP valide."); }
   };
   reader.readAsText(file);
@@ -1457,6 +1574,8 @@ function importPackFile(file){
   // ENSEMBLE : somme des effectifs de la colonne / nombre de matières saisies, arrondie à l'unité
   function ens(c, S){
     S = S || st; let n = 0, sag = 0, saf = 0, spg = 0, spf = 0;
+    const E0 = S.classes[c].rows["ENSEMBLE"];
+    if(E0.fx) return {n:1, ag:E0.fx.ag, af:E0.fx.af, pg:nv(E0.cg) - E0.fx.ag, pf:nv(E0.cf) - E0.fx.af};   // synthèse UP : somme des écoles
     eprFor(c).filter(e => e !== "ENSEMBLE").forEach(e => {
       const r = S.classes[c].rows[e];
       if(r.ag !== "" || r.af !== ""){
@@ -1481,6 +1600,7 @@ function importPackFile(file){
   }
   // À RENFORCER : Maths = partielle (T) de MATHS ; Français = moyenne arrondie des partielles (T) de CE, EE, DICTEE
   function renf(c, S){
+    { const E0 = (S || st).classes[c].rows["ENSEMBLE"]; if(E0.rx) return E0.rx; }   // synthèse UP : somme des écoles
     const part = e => { const v = calc(c, e, S); return v.has ? v.pt : null; };
     const m = part("MATHS"), fr = ["CE","EE","DICTEE"].map(part).filter(x => x !== null);
     return {m: m === null ? "" : String(m), f: fr.length ? String(Math.round(fr.reduce((a, b) => a + b, 0) / fr.length)) : ""};
@@ -1584,27 +1704,31 @@ function importPackFile(file){
   }
 
   /* --- gabarits (communs à l'aperçu et au PDF) --- */
-  function classSpec(c){
-    const i = st.info, G3 = ["G","F","T"], rn = renf(c);
-    const head = [[
-      {content:"ÉPREUVES", rowSpan:2}, {content:"INSCRITS", colSpan:3}, {content:"ONT COMPOSÉ", colSpan:3},
-      {content:"Ont la maîtrise partielle / n'ont pas atteint le seuil de réussite", colSpan:3},
-      {content:"Ont la maîtrise minimale / Ont atteint le seuil de réussite", colSpan:3},
-      {content:"POURCENTAGE DE RÉUSSITE", colSpan:3}, {content:"À RENFORCER", colSpan:2}, {content:"OBS", rowSpan:2}
-    ], [].concat(G3, G3, G3, G3, G3, ["Maths","Français"])];
-    const nRows = eprFor(c).length;
+  const CLASS_COLW = [84,31,36,37,36,36,37,36,37,36,44,43,51,44,40,40,50,58,46];
+  const fileSafe = t => String(t || "ecole").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "ecole";
+  function classSpec(c, S, isUP){
+    S = S || st;
+    const i = S.info, G3 = ["G","F","T"], rn = renf(c, S);
+const head = [[
+      {content:"ÉPREUVES", rowSpan:2}, {content:"INSCRITS", colSpan:3}, {content:"ONT\nCOMPOSÉ", colSpan:3, styles:{halign:"left"}},
+      {content:"Ont la maîtrise partielle/n’ont pas Atteint le seuil de réussite", colSpan:3},
+      {content:"Ont la maîtrise minimale/Ont atteint le seuil de réussite", colSpan:3},
+      {content:"POURCENTAGE DE RÉUSSITE", colSpan:3}, {content:"À RENFORCER", colSpan:2}, {content:"OBS"}
+    ], [].concat(G3, G3, G3, G3, G3, ["Maths","Français",""])];
     const body = eprFor(c).map((e, idx) => {
-      const v = calc(c, e), r = st.classes[c].rows[e], h = x => v.has ? String(x) : "", rr = renfRow(c, e);
-      const insc = idx === 0 ? [{content:sh(v.ig), rowSpan:nRows}, {content:sh(v.iF), rowSpan:nRows}, {content:sh(v.it), rowSpan:nRows}] : [];
+      const v = calc(c, e, S), r = S.classes[c].rows[e], h = x => v.has ? String(x) : "", rr = renfRow(c, e, S);
+      const insc = [sh(v.ig), sh(v.iF), sh(v.it)];
       return [e].concat(insc, [h(v.cg), h(v.cf), h(v.ct), h(v.pg), h(v.pf), h(v.pt), h(v.ag), h(v.af), h(v.at),
-        v.has ? pc(v.ag, v.cg) : "", v.has ? pc(v.af, v.cf) : "", v.has ? pc(v.at, v.ct) : "", rr.m, rr.f, r.obs]);
+        v.has ? pc(v.ag, v.cg) : "", v.has ? pc(v.af, v.cf) : "", v.has ? pc(v.at, v.ct) : "", rr.m, rr.f, isUP ? "" : r.obs]);
     });
-    return {kind:"class", title:"SYNTHÈSE DES RÉSULTATS DE L'ÉVALUATION SOMMATIVE N°" + etape,
-      info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (i.ecole || "")], classLine:"CLASSE : " + c,
-      head, body, boldRow:"ENSEMBLE", foot:["Le/La Direct……………", "Le/La Titulaire"], filename:"Synthese_etape" + etape + "_" + c + ".pdf"};
+    return {kind:"class", colw:CLASS_COLW, title:"SYNTHÈSE DES RÉSULTATS DE L’ÉVALUATION SOMMATIVE N°" + etape,
+      info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (isUP ? "" : (i.ecole || ""))], classLine:"CLASSE : " + c,
+      head, body, boldRow:"ENSEMBLE", foot:["Le/La Direct……………", "Le/La Titulaire"],
+      filename:(isUP ? "Synthese_UP_etape" + etape + "_" + c : "Synthese_etape" + etape + (S === st ? "" : "_" + fileSafe(i.ecole)) + "_" + c) + ".pdf"};
   }
-  function genSpec(rows, isUP){
-    const i = st.info, G3 = ["G","F","T"];
+  function genSpec(rows, isUP, S){
+    S = S || st;
+    const i = S.info, G3 = ["G","F","T"];
     const head = [[
       {content:"EFFECTIF PAR COURS", rowSpan:2}, {content:"INSCRITS", colSpan:3}, {content:"ONT COMPOSÉ", colSpan:3},
       {content:"ONT RÉUSSI", colSpan:3}, {content:"TAUX DE RÉUSSITE", colSpan:3}, {content:"OBS", rowSpan:2}
@@ -1612,39 +1736,45 @@ function importPackFile(file){
     const body = rows.map(r => {
       const g = genCells(r), has = (r.cg + r.cf) > 0;
       return [r.k, sh(r.ig), sh(r.iff), sh(g.it), sh(r.cg), sh(r.cf), sh(g.ct), sh(r.ag), sh(r.af), sh(g.at),
-        has ? g.rg : "", has ? g.rf : "", has ? g.rt : "", st.obsGen[r.k] || ""];
+        has ? g.rg : "", has ? g.rf : "", has ? g.rt : "", isUP ? "" : (S.obsGen[r.k] || "")];
     });
     return {kind:"gen", topLeft:"CIRCONSCRIPTION SCOLAIRE D'" + (i.circ || "").toUpperCase(), topRight:"Année scolaire : " + (i.annee || "20……-20……"),
       title:"SYNTHÈSE DES RÉSULTATS DE L'ÉVALUATION SOMMATIVE N°" + etape,
       info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (isUP ? "" : (i.ecole || ""))],
-      head, body, boldRow:"TOTAL", dateLine:(i.lieu || "") + ", le " + (i.date || "………………… 20……"), foot:["Le/La RUP", "Le/La Direct……………"],
-      filename:(isUP ? "Synthese_UP_etape" : "Synthese_ecole_etape") + etape + ".pdf"};
+      head, body, boldRow:"TOTAL", dateLine:(i.lieu || "") + ", le " + (i.date || "………………… 20……"), foot:["Le/La RUP" + (isUP && i.rup ? " : " + i.rup : ""), "Le/La Direct……………"],
+      filename:(isUP ? "Synthese_UP_etape" + etape : "Synthese_ecole_etape" + etape + (S === st ? "" : "_" + fileSafe(i.ecole))) + ".pdf"};
   }
 
   /* --- PDF --- */
-  function buildDoc(sp){
+  function buildDoc(sp, base){
     if(!window.jspdf) return null;
     const {jsPDF} = window.jspdf;
+    const newDoc = o => { if(base){ base.addPage("a4", o); return base; } return new jsPDF({orientation:o, unit:"pt", format:"a4"}); };
     if(sp.kind === "class"){
-      const doc = new jsPDF({orientation:"landscape", unit:"pt", format:"a4"});
-      const pw = doc.internal.pageSize.getWidth(), mx = 24;
-      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(sp.title, pw/2, 34, {align:"center"});
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
-      doc.text(sp.info[0], mx, 56); doc.text(sp.info[1], 150, 56); doc.text(sp.info[2], 420, 56);
-      doc.setFont("helvetica", "bold"); doc.text(sp.classLine, mx, 74); doc.setFont("helvetica", "normal");
-      const cw = {0:{fontStyle:"bold", halign:"left", cellWidth:58}, 16:{cellWidth:52}, 17:{cellWidth:52}, 18:{halign:"left", cellWidth:90}};
-      for(let k = 1; k <= 12; k++) cw[k] = {cellWidth:27}; for(let k = 13; k <= 15; k++) cw[k] = {cellWidth:42};
+      const doc = newDoc("landscape");
+      const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = 52;
+      const W = sp.colw, tw = pw - 2*mx, k = tw / W.reduce((s, x) => s + x, 0);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(15); doc.text(sp.title, pw/2, 86, {align:"center"});
+      doc.setFont("times", "normal"); doc.setFontSize(11);
+      doc.text(sp.info[0], mx + 16, 112); doc.text(sp.info[1], mx + 115, 112); doc.text(sp.info[2], mx + 386, 112);
+      doc.setFont("times", "bold"); doc.text(sp.classLine, mx + 16, 137);
+      const cw = {}; W.forEach((w, i) => { cw[i] = {cellWidth: w * k}; });
       doc.autoTable({
-        head:sp.head, body:sp.body, startY:84, margin:{left:mx, right:mx, bottom:30}, theme:"grid",
-        styles:{fontSize:7.5, cellPadding:2, halign:"center", valign:"middle", lineColor:[90,90,90], lineWidth:0.5, minCellHeight:26, textColor:20},
-        headStyles:{fillColor:[255,255,255], textColor:20, fontSize:6.8, lineColor:[90,90,90], lineWidth:0.5},
-        columnStyles:cw, didParseCell: d => { if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold"; }
+        head:sp.head, body:sp.body, startY:162, margin:{left:mx, right:mx, bottom:30}, tableWidth:tw, theme:"grid",
+        styles:{font:"times", fontSize:9, cellPadding:{top:1.5, bottom:1.5, left:2, right:2}, halign:"center", valign:"middle", lineColor:[0,0,0], lineWidth:0.6, minCellHeight:20, textColor:[0,0,0]},
+        headStyles:{fillColor:[255,255,255], textColor:[0,0,0], fontStyle:"bold", fontSize:9, lineColor:[0,0,0], lineWidth:0.6},
+        columnStyles:cw,
+        didParseCell: d => {
+          if(d.section === "head" && d.row.index === 0) d.cell.styles.minCellHeight = 64;
+          if(d.section === "body" && d.column.index === 0){ d.cell.styles.fontStyle = "bold"; d.cell.styles.halign = "left"; }
+          if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold";
+        }
       });
-      const y = doc.lastAutoTable.finalY + 34;
-      doc.setFontSize(10); doc.text(sp.foot[0], mx + 60, y); doc.text(sp.foot[1], pw - mx - 60, y, {align:"right"});
+      doc.setFont("times", "normal"); doc.setFontSize(11);
+      doc.text(sp.foot[0], mx + 9, ph - 60); doc.text(sp.foot[1], pw - mx - 117, ph - 65);
       return doc;
     }
-    const doc = new jsPDF({orientation:"portrait", unit:"pt", format:"a4"});
+    const doc = newDoc("portrait");
     const pw = doc.internal.pageSize.getWidth(), mx = 20;
     doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(sp.topLeft, mx, 28);
     doc.setFont("helvetica", "normal"); doc.text(sp.topRight, pw - mx, 28, {align:"right"});
@@ -1664,10 +1794,16 @@ function importPackFile(file){
     doc.text(sp.foot[0], mx + 30, y + 34); doc.text(sp.foot[1], pw - mx - 30, y + 34, {align:"right"});
     return doc;
   }
+  function downloadAllSpecs(specs, name){
+    let doc = null;
+    for(const sp of specs){ doc = buildDoc(sp, doc); if(!doc) break; }
+    if(!doc){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
+    savePdf(doc, name);
+  }
   function downloadSpec(sp){
     const doc = buildDoc(sp);
     if(!doc){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
-    doc.save(sp.filename);
+    savePdf(doc, sp.filename);
   }
 
   /* --- aperçu (HTML, indépendant du lecteur PDF du navigateur) --- */
@@ -1699,12 +1835,13 @@ function importPackFile(file){
     $("sePrevDl").addEventListener("click", () => { if(prevSpec) downloadSpec(prevSpec); });
   }
   function specHtml(sp){
-    const cell = (c, tag) => { const o = typeof c === "string" ? {content:c} : c; return `<${tag}${o.colSpan ? ` colspan="${o.colSpan}"` : ""}${o.rowSpan ? ` rowspan="${o.rowSpan}"` : ""}>${esc(o.content)}</${tag}>`; };
+    const cell = (c, tag) => { const o = typeof c === "string" ? {content:c} : c; const al = o.styles && o.styles.halign ? ` style="text-align:${o.styles.halign};"` : ""; return `<${tag}${o.colSpan ? ` colspan="${o.colSpan}"` : ""}${o.rowSpan ? ` rowspan="${o.rowSpan}"` : ""}${al}>${esc(o.content).replace(/\n/g, "<br>")}</${tag}>`; };
     const wide = sp.kind === "class" ? 900 : 640;
-    let t = `<table style="min-width:${wide}px;">` + sp.head.map(r => "<tr>" + r.map(c => cell(c, "th")).join("") + "</tr>").join("")
+    const cg = sp.colw ? "<colgroup>" + sp.colw.map(w => `<col style="width:${(w / sp.colw.reduce((a, b) => a + b, 0) * 100).toFixed(2)}%;">`).join("") + "</colgroup>" : "";
+    let t = `<table style="min-width:${wide}px;${sp.colw ? " table-layout:fixed;" : ""}">${cg}` + sp.head.map(r => "<tr>" + r.map(c => cell(c, "th")).join("") + "</tr>").join("")
       + sp.body.map(r => `<tr class="${r[0] === sp.boldRow ? "b" : ""}">` + r.map(c => cell(c, "td")).join("") + "</tr>").join("") + "</table>";
     const line = (a, b) => `<div style="display:flex; justify-content:space-between; gap:10px; margin:4px 0;"><span>${esc(a)}</span><span>${esc(b || "")}</span></div>`;
-    let h = `<div style="min-width:${wide}px; font-size:12px; color:#111;">`;
+    let h = `<div style="min-width:${wide}px; font-size:12px; color:#111;${sp.kind === "class" ? " font-family:'Times New Roman',Times,serif;" : ""}">`;
     if(sp.kind === "gen") h += line(sp.topLeft, sp.topRight).replace("<span>", "<span style=\"font-weight:700\">");
     h += `<div style="text-align:center; font-weight:800; font-size:14px; margin:8px 0;">${esc(sp.title)}</div>`;
     h += `<div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:6px;">${sp.info.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
@@ -1731,7 +1868,15 @@ function importPackFile(file){
       navigator.clipboard.writeText(text).then(() => { msgEl.textContent = "Copié ✓"; }).catch(() => { msgEl.textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement"; });
     } else msgEl.textContent = ok ? "Copié ✓" : "Sélectionnez et copiez manuellement";
   }
-  let slotN = 0, upRows = null;
+  let slotN = 0, upRows = null, lastAgg = null, upViewer = null;
+  const UPF = ["zone","up","circ","annee","lieu","date","rup"];
+  let upInfo = {};
+  function loadUpInfo(){
+    let o = null; try{ o = JSON.parse(localStorage.getItem("up_synth_upinfo")); }catch(e){}
+    upInfo = Object.assign({zone:st.info.zone, up:st.info.up, circ:st.info.circ, annee:st.info.annee, lieu:st.info.lieu, date:st.info.date, rup:""}, o || {});
+    UPF.forEach(f => { $("up-" + f).value = upInfo[f] || ""; });
+  }
+  function saveUpInfo(){ try{ localStorage.setItem("up_synth_upinfo", JSON.stringify(upInfo)); }catch(e){} }
   function addSlot(){
     slotN++;
     const d = document.createElement("div"); d.className = "school-slot";
@@ -1748,19 +1893,75 @@ function importPackFile(file){
     if(bad.length) alert("Code(s) illisible(s) : " + bad.join(", ") + ". Vérifiez qu'ils sont copiés en entier.");
     if(wrongEtape.length) alert("Attention : le(s) code(s) " + wrongEtape.join(", ") + " ne correspondent pas à l'étape " + etape + ".");
     if(!states.length) return;
-    const sum = genRows(states[0]).map(r => Object.assign({}, r, {ig:0, iff:0, cg:0, cf:0, ag:0, af:0}));
-    states.forEach(s => genRows(s).forEach((r, i) => ["ig","iff","cg","cf","ag","af"].forEach(f => sum[i][f] += r[f])));
-    upRows = withTotal(sum);
-    let h = `<div class="card"><h2>Écoles incluses (${states.length})</h2><div class="flexrow">${states.map(s => `<span class="pill">${esc(s.info.ecole || "Sans nom")}</span>`).join("")}</div></div>`;
-    h += `<div class="card"><h2>Synthèse générale de l'UP</h2><div class="scroll-x"><table class="se-table"><tr><th rowspan="2">EFFECTIF PAR COURS</th><th colspan="3">INSCRITS</th><th colspan="3">ONT COMPOSÉ</th><th colspan="3">ONT RÉUSSI</th><th colspan="3">TAUX DE RÉUSSITE</th></tr><tr>${"<th>G</th><th>F</th><th>T</th>".repeat(4)}</tr>`;
-    upRows.forEach(r => {
-      const g = genCells(r), has = (r.cg + r.cf) > 0;
-      h += `<tr class="${r.k === "TOTAL" ? "total-row" : ""}"><td class="lbl">${r.k}</td><td class="calc">${sh(r.ig)}</td><td class="calc">${sh(r.iff)}</td><td class="calc">${sh(g.it)}</td><td class="calc">${sh(r.cg)}</td><td class="calc">${sh(r.cf)}</td><td class="calc">${sh(g.ct)}</td><td class="calc">${sh(r.ag)}</td><td class="calc">${sh(r.af)}</td><td class="calc">${sh(g.at)}</td><td class="pct">${has ? g.rg : ""}</td><td class="pct">${has ? g.rf : ""}</td><td class="pct">${has ? g.rt : ""}</td></tr>`;
-    });
-    h += `</table></div><div style="margin-top:10px;"><button class="btn secondary" id="seUpPreview">👁️ Aperçu</button> <button class="btn secondary" id="seUpPdf">📄 Télécharger PDF</button></div></div>`;
+    const agg = aggregate(states); lastAgg = agg;
+    upRows = withTotal(genRows(agg));
+    let h = `<div class="card"><h2>Écoles incluses (${states.length})</h2><p class="muted">Touchez une école pour voir toutes ses fiches.</p><div class="flexrow">${states.map((s, k) => `<button class="btn small secondary" data-sch="${k}">${esc(s.info.ecole || "Sans nom")}</button>`).join("")}</div></div>`;
+    h += `<div class="card"><h2>Fiches de l'UP (${activeClasses().length + 1} fiches)</h2><p class="muted">Chaque fiche est la somme des fiches de toutes les écoles incluses : inscrits, ont composé, maîtrise… (G, F et T), avec les pourcentages recalculés.</p><div id="seUpFiches"></div></div>`;
+    h += `<div id="seUpSchool"></div>`;
     $("seUpResult").innerHTML = h;
-    $("seUpPreview").addEventListener("click", () => previewOrSave(genSpec(upRows, true), true));
-    $("seUpPdf").addEventListener("click", () => previewOrSave(genSpec(upRows, true), false));
+    upViewer = fichesViewer($("seUpFiches"), upItems(agg), "UP");
+    $("seUpResult").querySelectorAll("[data-sch]").forEach(b => b.addEventListener("click", () => {
+      const s = states[+b.dataset.sch];
+      $("seUpSchool").innerHTML = `<div class="card"><h2>École : ${esc(s.info.ecole || "Sans nom")}</h2><div id="seUpSchoolBody"></div></div>`;
+      fichesViewer($("seUpSchoolBody"), schoolItems(s, etape), "ecole");
+      $("seUpSchool").scrollIntoView({behavior:"smooth", block:"start"});
+    }));
+  }
+
+  /* --- somme des fiches de plusieurs écoles (synthèse UP) --- */
+  function sumF(list){ let any = false, t = 0; list.forEach(v => { if(v !== "" && v != null){ any = true; t += nv(v); } }); return any ? String(t) : ""; }
+  function aggregate(states){
+    const A = emptyState(); A.info = Object.assign({}, upInfo, {ecole:""});
+    CLASSES.forEach(c => {
+      const ac = A.classes[c];
+      ac.ig = sumF(states.map(s => s.classes[c].ig)); ac.iff = sumF(states.map(s => s.classes[c].iff));
+      eprFor(c).forEach(e => {
+        const rows = states.map(s => s.classes[c].rows[e]), ar = ac.rows[e];
+        if(e === "ENSEMBLE"){ ar.cg = sumF(rows.map(r => r.cg)); ar.cf = sumF(rows.map(r => r.cf)); return; }
+        ["cg","cf","ag","af"].forEach(f => { ar[f] = sumF(rows.map(r => r[f])); });
+      });
+      const E = ac.rows["ENSEMBLE"], ens1 = states.map(s => ens(c, s)), rn1 = states.map(s => renf(c, s));
+      if(ens1.some(x => x.n > 0)) E.fx = {ag: ens1.reduce((a, x) => a + x.ag, 0), af: ens1.reduce((a, x) => a + x.af, 0)};
+      E.rx = {m: sumF(rn1.map(x => x.m)), f: sumF(rn1.map(x => x.f))};
+    });
+    ["ig","iff","cg","cf","ag","af"].forEach(f => { A.ci[f] = sumF(states.map(s => s.ci[f])); });
+    return A;
+  }
+  function withEtape(n, fn){ const old = etape; etape = n; try{ return fn(); } finally{ etape = old; } }
+  function schoolItems(S, n){
+    return withEtape(n, () => activeClasses().map(c => ({label:c, spec:classSpec(c, S, false)}))
+      .concat([{label:"Synthèse école", spec:genSpec(withTotal(genRows(S)), false, S)}]));
+  }
+  function upItems(A){
+    return activeClasses().map(c => ({label:c, spec:classSpec(c, A, true)})).concat([{label:"Synthèse UP", spec:genSpec(withTotal(genRows(A)), true, A)}]);
+  }
+  /* --- visionneuse : une pastille par fiche, aperçu, PDF d'une fiche ou de toutes --- */
+  function fichesViewer(el, items, tag){
+    ensurePrevModal();
+    el.innerHTML = `<div class="se-tabs">${items.map((it, k) => `<button data-i="${k}" class="${k === 0 ? "active" : ""}">${esc(it.label)}</button>`).join("")}</div>
+      <div class="scroll-x sepv" style="background:#fff; padding:10px; border-radius:8px; border:1px solid var(--line);"></div>
+      <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn secondary" data-a="prev">👁️ Aperçu PDF</button>
+        <button class="btn secondary" data-a="one">📄 PDF de cette fiche</button>
+        <button class="btn" data-a="all">📚 PDF de toutes les fiches (${items.length})</button>
+      </div>`;
+    const body = el.querySelector(".sepv"); let cur = 0;
+    const show = k => { cur = k; body.innerHTML = specHtml(items[k].spec); el.querySelectorAll(".se-tabs button").forEach(b => b.classList.toggle("active", +b.dataset.i === k)); };
+    el.querySelector(".se-tabs").addEventListener("click", e => { if(e.target.dataset.i !== undefined) show(+e.target.dataset.i); });
+    el.querySelector('[data-a="prev"]').addEventListener("click", () => previewOrSave(items[cur].spec, true));
+    el.querySelector('[data-a="one"]').addEventListener("click", () => previewOrSave(items[cur].spec, false));
+    el.querySelector('[data-a="all"]').addEventListener("click", () => downloadAllSpecs(items.map(x => x.spec), (tag === "UP" ? "Fiches_UP_etape" + etape : "Fiches_" + fileSafe(items[0].spec.info[2].replace(/^École : /, "")) + "_etape" + etape) + ".pdf"));
+    show(0);
+    return {setItems: ni => { items = ni; show(Math.min(cur, items.length - 1)); }};
+  }
+  /* --- consulter le code d'une école --- */
+  function viewCode(){
+    const code = $("seViewCode").value.trim();
+    if(!code){ alert("Collez d'abord le code d'une école."); return; }
+    let o; try{ o = decodeCode(code); if(!o || !o.state) throw 0; }catch(e){ alert("Ce code est illisible. Vérifiez qu'il a été copié en entier."); return; }
+    const S = normalize(o.state), n = o.etape || etape;
+    $("seViewResult").innerHTML = `<div class="card"><h2>École : ${esc(S.info.ecole || "Sans nom")} — Évaluation d'étape ${n}</h2><p class="muted">Toutes les fiches remplies par cette école : une fiche par classe et la synthèse de l'école.</p><div id="seViewFiches"></div></div>`;
+    withEtape(n, () => fichesViewer($("seViewFiches"), schoolItems(S, n), "ecole"));
   }
 
   /* --- navigation et événements --- */
@@ -1769,6 +1970,7 @@ function importPackFile(file){
     $("se-p-classes").style.display = t === "classes" ? "block" : "none";
     $("se-p-ecole").style.display = t === "ecole" ? "block" : "none";
     $("se-p-up").style.display = t === "up" ? "block" : "none";
+    $("se-p-view").style.display = t === "view" ? "block" : "none";
     if(t === "ecole"){ renderEcole(); $("seEcoleNote").textContent = etape >= 2 ? "Toutes les lignes (CI à CM2) viennent de la ligne ENSEMBLE de chaque fiche de classe." : "Les lignes CP à CM2 viennent de la ligne ENSEMBLE de chaque fiche de classe. Seule la ligne CI se saisit ici."; }
   }
   window.openSyntheseEtape = function(n){
@@ -1777,7 +1979,9 @@ function importPackFile(file){
     $("seTitle").textContent = "📊 Synthèse d'évaluation d'étape " + n;
     const i = st.info;
     ["zone","up","ecole","annee","circ","lieu","date"].forEach(f => { $("se-" + f).value = i[f]; });
-    $("seCodeOut").value = ""; $("seUpResult").innerHTML = ""; $("seSlots").innerHTML = ""; slotN = 0;
+    loadUpInfo(); lastAgg = null; upViewer = null;
+    $("seLoadCloud").style.display = (typeof ME !== "undefined" && ME && isAdmin(ME)) ? "" : "none";
+    $("seCodeOut").value = ""; $("seUpResult").innerHTML = ""; $("seSlots").innerHTML = ""; slotN = 0; $("seViewResult").innerHTML = ""; $("seViewCode").value = "";
     for(let k = 0; k < 4; k++) addSlot();
     $("seSaved").textContent = "Enregistrement automatique actif.";
     showTab("classes"); renderClass();
@@ -1831,6 +2035,25 @@ function importPackFile(file){
     empty.value = makeCode();
   });
   $("seCompute").addEventListener("click", upCompute);
+  $("seViewBtn").addEventListener("click", viewCode);
+  $("seLoadCloud").addEventListener("click", async () => {
+    if(!window.UPCloud || !UPCloud.ok){ alert("Connexion en ligne indisponible."); return; }
+    $("seLoadCloud").disabled = true;
+    let list = []; try{ list = await UPCloud.fetchSchoolStates(etape); }catch(e){}
+    $("seLoadCloud").disabled = false;
+    if(!list.length){ alert("Aucune école n'a encore enregistré sa fiche pour cette étape."); return; }
+    $("seSlots").innerHTML = ""; slotN = 0;
+    list.forEach(x => {
+      let s; try{ s = JSON.parse(x.json); }catch(e){ return; }
+      s.info = s.info || {}; if(!s.info.ecole) s.info.ecole = x.name;
+      addSlot(); const t = document.querySelectorAll(".se-slot"); t[t.length - 1].value = encodeURIComponent ? btoa(unescape(encodeURIComponent(JSON.stringify({v:1, etape, state:s})))) : "";
+    });
+    upCompute();
+  });
+  UPF.forEach(f => $("up-" + f).addEventListener("input", e => {
+    upInfo[f] = e.target.value; saveUpInfo();
+    if(lastAgg){ lastAgg.info = Object.assign({}, upInfo, {ecole:""}); upRows = withTotal(genRows(lastAgg)); if(upViewer) upViewer.setItems(upItems(lastAgg)); }
+  }));
   $("seBack").addEventListener("click", () => showView("view-dashboard"));
   $("seBackupNow").addEventListener("click", shareBackup);
 
@@ -1840,16 +2063,174 @@ function importPackFile(file){
 </script>
 
 <script>
+/* ===== Couche en ligne (Firebase) : connexion + enregistrement automatique ===== */
+(function(){
+  const CFG = {apiKey:"AIzaSyByaV3A63lJXr-RSFcsYYCKXSwwuqgGtFc", authDomain:"up-agbocodji-2.firebaseapp.com", projectId:"up-agbocodji-2",
+    storageBucket:"up-agbocodji-2.firebasestorage.app", messagingSenderId:"537065366636", appId:"1:537065366636:web:ab5014c31361d09aa6a449"};
+  const DOM = "@up-agbocodji2.app";
+  const PER = ["up_synth_e1","up_synth_e2","up_synth_e3","diag_draft","up_synth_upinfo","up_pwdchg"];   // propres à chaque compte
+  const SHARED = ["up_schools","up_presence","up_rapports"];                                          // partagés dans l'UP
+  const ADMINS = ["rup","corup","secretaire"];
+  const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
+  let auth = null, db = null, ok = false, muted = false, lastRef = 0;
+  try{ firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore(); ok = true; }catch(e){ console.error("Firebase", e); }
+  const uid = () => (auth && auth.currentUser && auth.currentUser.email) ? auth.currentUser.email.split("@")[0] : null;
+  const rawSet = (k, v) => { muted = true; try{ _set.call(localStorage, k, v); }catch(e){} muted = false; };
+  const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
+
+  let stEl = null;
+  function status(t, bad){
+    if(!stEl){ stEl = document.createElement("div"); stEl.style.cssText = "position:fixed; left:10px; bottom:10px; z-index:900; padding:5px 11px; border-radius:14px; font-size:.72rem; color:#fff; display:none;"; document.body.appendChild(stEl); }
+    stEl.textContent = t; stEl.style.background = bad ? "#c0392b" : "rgba(0,0,0,.7)"; stEl.style.display = t ? "block" : "none";
+  }
+  const pending = {}; let timer = null;
+  const syncable = k => PER.includes(k) || SHARED.includes(k) || k === "up_team" || k === "up_names";
+  function queue(k, v){ if(!ok || !uid() || !syncable(k)) return; pending[k] = v; clearTimeout(timer); timer = setTimeout(flush, 1200); status("☁️ Enregistrement…"); }
+  async function flush(){
+    const id = uid(); if(!id) return;
+    let bad = false;
+    for(const k of Object.keys(pending)){
+      const v = pending[k]; delete pending[k];
+      try{
+        if(k === "up_names"){ const o = JSON.parse(v) || {}; if(o[id] != null) await withTimeout(db.doc("names/" + id).set({nom:o[id]}), 10000); }
+        else if(k === "up_team") await withTimeout(db.doc("team/main").set({v}), 10000);
+        else if(PER.includes(k)) await withTimeout(db.doc("acc/" + id + "/kv/" + k).set({v}), 10000);
+        else await withTimeout(db.doc("shared/" + k).set({v}), 10000);
+      }catch(e){ if(!(e && e.code === "permission-denied")){ if(pending[k] === undefined) pending[k] = v; bad = true; } }
+    }
+    if(bad){ status("⚠️ Non enregistré en ligne — nouvelle tentative…", true); clearTimeout(timer); timer = setTimeout(flush, 8000); }
+    else { status("☁️ Enregistré"); setTimeout(() => { if(!Object.keys(pending).length) status(""); }, 2500); }
+  }
+  window.addEventListener("online", () => { if(Object.keys(pending).length) flush(); });
+  Storage.prototype.setItem = function(k, v){ _set.call(this, k, v); if(this === localStorage && !muted) queue(String(k), String(v)); };
+
+  async function loadPublic(){
+    if(!ok) return;
+    try{
+      const [n, t] = await Promise.all([withTimeout(db.collection("names").get(), 10000), withTimeout(db.doc("team/main").get(), 10000)]);
+      const names = {}; n.forEach(d => { if(d.data().nom) names[d.id] = d.data().nom; });
+      if(Object.keys(names).length) rawSet("up_names", JSON.stringify(names));
+      if(t.exists) rawSet("up_team", t.data().v);
+    }catch(e){ console.warn("loadPublic", e); }
+  }
+  async function hydrateKeys(list, canPush){
+    await Promise.all(list.map(async ([k, path]) => {
+      if(pending[k] !== undefined) return;
+      try{
+        const d = await withTimeout(db.doc(path).get(), 10000);
+        if(d.exists) rawSet(k, d.data().v);
+        else { const loc = localStorage.getItem(k); if(loc != null && canPush(k)) queue(k, loc); }
+      }catch(e){ console.warn("hydrate", k, e); }
+    }));
+  }
+  async function hydrate(id){
+    const admin = ADMINS.includes(id);
+    lastRef = Date.now();
+    await hydrateKeys(PER.map(k => [k, "acc/" + id + "/kv/" + k]), () => true);
+    await hydrateKeys(SHARED.filter(k => k !== "up_rapports" || admin).map(k => [k, "shared/" + k]), () => admin);
+    // premier envoi du nom de l'école / de l'équipe si rien n'existe encore en ligne
+    try{
+      if(id.startsWith("ecole")){ const d = await withTimeout(db.doc("names/" + id).get(), 10000); if(!d.exists){ const o = JSON.parse(localStorage.getItem("up_names") || "{}"); if(o[id]) queue("up_names", JSON.stringify(o)); } }
+      if(id === "rup" || id === "corup"){ const t = await withTimeout(db.doc("team/main").get(), 10000); const loc = localStorage.getItem("up_team"); if(!t.exists && loc) queue("up_team", loc); }
+    }catch(e){}
+  }
+  async function refreshShared(){
+    const id = uid(); if(!id || Date.now() - lastRef < 15000) return false;
+    lastRef = Date.now(); const admin = ADMINS.includes(id);
+    await loadPublic();
+    await hydrateKeys(SHARED.filter(k => k !== "up_rapports" || admin).map(k => [k, "shared/" + k]), () => false);
+    return true;
+  }
+  async function login(a, pw){
+    if(!ok) return {err:"Connexion en ligne indisponible."};
+    const email = a.id + DOM;
+    try{ await auth.signInWithEmailAndPassword(email, pw); }
+    catch(e){
+      const c = (e && e.code) || "";
+      if(c === "auth/network-request-failed") return {err:"Pas de connexion internet."};
+      if(c === "auth/too-many-requests") return {err:"Trop d'essais. Réessayez dans quelques minutes."};
+      if(["auth/user-not-found","auth/invalid-credential","auth/wrong-password","auth/invalid-login-credentials"].includes(c)){
+        // première connexion de ce compte : le mot de passe d'origine crée le compte en ligne
+        if(hashPwd(a.id, pw) === a.h){
+          try{ await auth.createUserWithEmailAndPassword(email, pw); }catch(e2){ return {err:"NOM ou mot de passe incorrect."}; }
+        } else return {err:"NOM ou mot de passe incorrect."};
+      } else return {err:"Erreur de connexion (" + c + ")."};
+    }
+    await hydrate(a.id);
+    return {ok:true};
+  }
+  function restore(){
+    return new Promise(res => {
+      if(!ok) return res(null);
+      const un = auth.onAuthStateChanged(async u => { un(); if(!u || !u.email) return res(null); const id = u.email.split("@")[0]; await hydrate(id); res(id); });
+    });
+  }
+  async function logout(){
+    try{ if(Object.keys(pending).length) await flush(); }catch(e){}
+    try{ if(auth) await auth.signOut(); }catch(e){}
+    PER.concat(SHARED).forEach(k => _rem.call(localStorage, k));
+    status("");
+  }
+  async function changePassword(oldp, newp){
+    const u = auth && auth.currentUser; if(!u) return {err:"Vous n'êtes pas connecté."};
+    try{ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldp)); await u.updatePassword(newp); return {ok:true}; }
+    catch(e){ const c = (e && e.code) || ""; return {err: /wrong|invalid-credential/.test(c) ? "Le mot de passe actuel est incorrect." : "Impossible de modifier le mot de passe (" + c + ")."}; }
+  }
+  async function fetchSchoolStates(etape){
+    const out = [];
+    for(const a of DEFAULT_ACCOUNTS.filter(x => x.role === "ecole")){
+      try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:accName(a), json:d.data().v}); }catch(e){ console.warn(a.id, e); }
+    }
+    return out;
+  }
+  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates};
+})();
+</script>
+
+<script>
 /* ===== Portail UP Agbocodji 2 : comptes, droits, écrans ===== */
-const DEFAULT_ACCOUNTS = [
-  {id:"rup", role:"rup", label:"RUP", nom:"RUP"},
-  {id:"corup", role:"corup", label:"Co-RUP", nom:"CORUP"},
-  {id:"secretaire", role:"secretaire", label:"Secrétaire", nom:"SECRETAIRE"},
-  {id:"ecole1", role:"ecole", label:"École 1", nom:"ECOLE 1"},
-  {id:"ecole2", role:"ecole", label:"École 2", nom:"ECOLE 2"},
-  {id:"ecole3", role:"ecole", label:"École 3", nom:"ECOLE 3"},
-  {id:"ecole4", role:"ecole", label:"École 4", nom:"ECOLE 4"}
-];
+function sha256(ascii){
+  function rightRotate(value, amount){ return (value>>>amount) | (value<<(32 - amount)); }
+  var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, result = '';
+  var words = [], asciiBitLength = ascii[lengthProperty]*8;
+  var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k[lengthProperty];
+  var isComposite = {};
+  for(var candidate = 2; primeCounter < 64; candidate++){
+    if(!isComposite[candidate]){
+      for(i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
+      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
+      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
+    }
+  }
+  ascii += '\x80';
+  while(ascii[lengthProperty]%64 - 56) ascii += '\x00';
+  for(i = 0; i < ascii[lengthProperty]; i++){
+    j = ascii.charCodeAt(i);
+    if(j>>8) return;
+    words[i>>2] |= j << ((3 - i)%4)*8;
+  }
+  words[words[lengthProperty]] = ((asciiBitLength/maxWord)|0);
+  words[words[lengthProperty]] = (asciiBitLength);
+  for(j = 0; j < words[lengthProperty];){
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for(i = 0; i < 64; i++){
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e&hash[5])^((~e)&hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15>>>3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2>>>10)))|0);
+      var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash = [(temp1 + temp2)|0].concat(hash);
+      hash[4] = (hash[4] + temp1)|0;
+    }
+    for(i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i])|0; }
+  }
+  for(i = 0; i < 8; i++){ for(j = 3; j + 1; j--){ var b = (hash[i]>>(j*8))&255; result += ((b < 16) ? 0 : '') + b.toString(16); } }
+  return result;
+}
+const SALT = "up-agbocodji2|";
+function hashPwd(id, mp){ return sha256(unescape(encodeURIComponent(SALT + id + ":" + mp))); }
+// Comptes d'origine : seules les empreintes (hash) des mots de passe d'origine sont dans le fichier
+const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}, {"id": "ecole1", "role": "ecole", "label": "École 1", "nom": "ECOLE 1", "h": "d7db5f5daba8610b1b27befe27492083da74872ec0c3fb0151e12c9c75054fb9"}, {"id": "ecole2", "role": "ecole", "label": "École 2", "nom": "ECOLE 2", "h": "e981f5e937ed6f045fd69dc3bc9c98e26a1f4d557b8070cfd9daeb0421303968"}, {"id": "ecole3", "role": "ecole", "label": "École 3", "nom": "ECOLE 3", "h": "8116fdd8b68275dedbc1fccb75e543a80837681806310c484b6a1d9fa35736b9"}, {"id": "ecole4", "role": "ecole", "label": "École 4", "nom": "ECOLE 4", "h": "280a6e575736b8fb3e752add45dc3240c412129916f38bd2fbc9e0bb5d05cddd"}]/*END_ACCOUNTS*/;
 
 const byId = id => document.getElementById(id);
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -1881,14 +2262,20 @@ function showView(id){
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   byId(id).classList.add("active");
   if(id === "view-dashboard" && ME) renderDashboard();
+  if(id === "view-dashboard" && ME && window.UPCloud) UPCloud.refreshShared().then(ch => { if(ch && ME && byId("view-dashboard").classList.contains("active")) renderDashboard(); });
   window.scrollTo(0, 0);
 }
 const isAdmin = a => a.role === "rup" || a.role === "corup" || a.role === "secretaire";
 const canManage = a => a.role === "rup" || a.role === "corup";
 function accName(a){ if(a.role !== "ecole") return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
+function accHash(a){ return (lsGet("up_pwdchg", {})[a.id]) ? "changed" : a.h; }
 function findAccount(nom){
   const k = norm(nom); if(!k) return null;
   return DEFAULT_ACCOUNTS.find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
+}
+function checkLogin(nom, mp){
+  const a = findAccount(nom); if(!a) return null;
+  return hashPwd(a.id, mp) === accHash(a) ? a : null;
 }
 
 /* ----- Accueil ----- */
@@ -1903,45 +2290,16 @@ function renderHome(){
 }
 let fails = 0, lockUntil = 0;
 function loginErr(m){ byId("loginError").textContent = m; }
-async function authRequest(path, payload){
-  let response;
-  try{
-    response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
-  }catch(e){
-    throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion.");
-  }
-  let data = {};
-  try{ data = await response.json(); }catch(e){}
-  if(!response.ok){
-    const error = new Error(data.error || "La demande a échoué.");
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
 async function doLogin(){
   const now = Date.now();
   if(now < lockUntil){ loginErr("Trop d'essais. Réessayez dans " + Math.ceil((lockUntil - now) / 1000) + " s."); return; }
   const a = findAccount(byId("loginNom").value);
-  if(!a){
-    fails++;
-    if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); }
-    else loginErr("NOM ou mot de passe incorrect.");
-    return;
-  }
-  try{
-    const result = await authRequest("/api/auth/login", {accountId:a.id, password:byId("loginMp").value});
-    a.needsPasswordChange = result.needsPasswordChange;
-  }catch(e){
-    if(e.status === 401){
-      fails++;
-      if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); }
-      else loginErr(e.message);
-    }else loginErr(e.message || "Connexion au serveur impossible.");
-    return;
-  }
+  const bad = () => { fails++; if(fails >= 5){ lockUntil = Date.now() + 30000; fails = 0; loginErr("Trop d'essais : attendez 30 secondes."); } else loginErr("NOM ou mot de passe incorrect."); };
+  if(!a){ bad(); return; }
+  loginErr("Connexion en cours…");
+  const r = await UPCloud.login(a, byId("loginMp").value);
+  if(!r.ok){ if(r.err === "NOM ou mot de passe incorrect.") bad(); else loginErr(r.err); return; }
   fails = 0; loginErr("");
-  lsSet("up_session", a.id);
   byId("loginNom").value = ""; byId("loginMp").value = "";
   enterDashboard(a);
 }
@@ -1972,12 +2330,12 @@ function renderDashboard(){
     <div class="dtitle ${isE ? "caps" : ""}">${esc2(isE ? accName(a) : a.label)}</div>${isE ? `<div class="dsub">Vous pouvez modifier ce nom</div>` : ""}</div>
     ${isE ? `<button class="icon-btn-w" data-go="name" title="Modifier le nom">${svg("pencil", 22)}</button>` : ""}
     <button class="icon-btn-w" id="btnLogout" title="Se déconnecter">${svg("logout", 22)}</button>`;
-  byId("btnLogout").addEventListener("click", () => { localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); });
+  byId("btnLogout").addEventListener("click", () => askConfirm("Voulez-vous vraiment vous déconnecter ?", "Se déconnecter", async () => { await UPCloud.logout(); localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); }));
 
   let h = "";
   const bs = backupStatus();
   if(lsGet("up_remind", true) && bs.warn) h += `<div class="banner warn"><span>${svg("shield", 18)}</span><span>Sauvegarde conseillée : ${esc2(bs.text.split(".")[0])}.</span><button data-go="backup">Sauvegarder</button></div>`;
-  if(a.needsPasswordChange) h += `<div class="banner gold"><span>${svg("key", 18)}</span><span>Vous utilisez encore le mot de passe d'origine.</span><button data-go="password">Changer</button></div>`;
+  if(accHash(a) === a.h) h += `<div class="banner gold"><span>${svg("key", 18)}</span><span>Vous utilisez encore le mot de passe d'origine.</span><button data-go="password">Changer</button></div>`;
 
   if(isAdmin(a)){
     const sc = lsGet("up_schools", []);
@@ -2050,7 +2408,7 @@ function simplePdf(title, subtitle, sections, filename){
     doc.splitTextToSize(t, pw - 2*mx).forEach(l => { if(y > ph - 56){ doc.addPage(); y = 56; } doc.text(l, mx, y); y += 14; });
     y += 12;
   });
-  doc.save(filename);
+  savePdf(doc, filename);
 }
 
 /* ----- Présence (visible par tous, modifiable par RUP / Co-RUP / Secrétaire) ----- */
@@ -2121,7 +2479,7 @@ byId("btnPresencePdf").addEventListener("click", () => {
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text("Séance du : " + date, 40, 66);
   doc.autoTable({startY:78, head:[["N°","Nom et prénoms","École","Présent"]], body:presMembers.map((m, i) => [i + 1, m.nom, m.ecole, m.present ? "Oui" : "Non"]),
     theme:"grid", styles:{fontSize:9, cellPadding:5, lineColor:[90,90,90], lineWidth:0.5, textColor:20}, headStyles:{fillColor:[255,255,255], textColor:20}, columnStyles:{0:{cellWidth:30}, 3:{cellWidth:60, halign:"center"}}});
-  doc.save("Presence_UP_" + date + ".pdf");
+  savePdf(doc, "Presence_UP_" + date + ".pdf");
 });
 
 /* ----- Rapport d'UP (RUP / Co-RUP / Secrétaire uniquement) ----- */
@@ -2134,7 +2492,7 @@ function renderRapList(){
   const l = loadRap();
   byId("rapList").innerHTML = l.length ? l.map(r => `<div class="history-item"><a href="#" data-rap="${r.id}" style="color:var(--accent); font-weight:700; text-decoration:none; flex:1;">${esc2(r.titre || "Sans titre")}<br><span class="muted">${esc2(r.dateLieu || "")}</span></a><button class="icon-btn" data-rapdel="${r.id}" title="Supprimer">✕</button></div>`).join("") : `<p class="muted">Aucun rapport enregistré.</p>`;
   byId("rapList").querySelectorAll("[data-rap]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); rapFill(loadRap().find(r => r.id === a.dataset.rap)); window.scrollTo(0, 0); }));
-  byId("rapList").querySelectorAll("[data-rapdel]").forEach(b => b.addEventListener("click", () => { if(confirm("Supprimer ce rapport ?")){ lsSet("up_rapports", loadRap().filter(r => r.id !== b.dataset.rapdel)); if(rapCur === b.dataset.rapdel) rapFill(null); renderRapList(); } }));
+  byId("rapList").querySelectorAll("[data-rapdel]").forEach(b => b.addEventListener("click", async () => { if(await uiConfirm("Supprimer ce rapport ?")){ lsSet("up_rapports", loadRap().filter(r => r.id !== b.dataset.rapdel)); if(rapCur === b.dataset.rapdel) rapFill(null); renderRapList(); } }));
 }
 byId("btnRapSave").addEventListener("click", () => {
   if(!isAdmin(ME)) return;
@@ -2201,7 +2559,7 @@ function renderSchools(){
   wrap.querySelectorAll("[data-member-fonction]").forEach(el => el.addEventListener("input", e => { const [si, mi] = e.target.dataset.memberFonction.split(":").map(Number); schools[si].membres[mi].fonction = e.target.value; saveSchools(); }));
   wrap.querySelectorAll("[data-remove-member]").forEach(el => el.addEventListener("click", e => { const [si, mi] = e.target.dataset.removeMember.split(":").map(Number); schools[si].membres.splice(mi, 1); saveSchools(); renderSchools(); }));
   wrap.querySelectorAll("[data-add-member]").forEach(el => el.addEventListener("click", e => { schools[+e.target.dataset.addMember].membres.push({nom:"", fonction:""}); saveSchools(); renderSchools(); }));
-  wrap.querySelectorAll("[data-remove-school]").forEach(el => el.addEventListener("click", e => { if(confirm("Supprimer cette école ?")){ schools.splice(+e.target.dataset.removeSchool, 1); saveSchools(); renderSchools(); } }));
+  wrap.querySelectorAll("[data-remove-school]").forEach(el => el.addEventListener("click", async e => { if(await uiConfirm("Supprimer cette école ?")){ schools.splice(+e.target.dataset.removeSchool, 1); saveSchools(); renderSchools(); } }));
 }
 byId("btnAddSchool").addEventListener("click", () => { schools.push({nom:"École " + (schools.length + 1), contact:"", membres:[{nom:"", fonction:""}]}); saveSchools(); renderSchools(); });
 
@@ -2214,7 +2572,7 @@ function pwdRulesHtml(){
 function openPassword(){
   openPanel("fiche-password-panel");
   ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); byId("pwdError").textContent = "";
-  byId("pwdIntro").style.display = ME.needsPasswordChange ? "" : "none";
+  byId("pwdIntro").style.display = accHash(ME) === ME.h ? "" : "none";
   pwdRulesHtml();
 }
 ["pwdNew","pwdNew2"].forEach(i => byId(i).addEventListener("input", pwdRulesHtml));
@@ -2223,18 +2581,10 @@ byId("btnPwdSave").addEventListener("click", async () => {
   const o = byId("pwdOld").value, n = byId("pwdNew").value, n2 = byId("pwdNew2").value;
   if(n.length < 8 || !/\d/.test(n)) return err("Le nouveau mot de passe doit avoir au moins 8 caractères et un chiffre.");
   if(n !== n2) return err("Les deux nouveaux mots de passe ne sont pas identiques.");
-  const button = byId("btnPwdSave");
-  button.disabled = true;
-  try{
-    await authRequest("/api/auth/change-password", {accountId:ME.id, currentPassword:o, newPassword:n});
-  }catch(e){
-    err(e.message || "Enregistrement impossible.");
-    button.disabled = false;
-    return;
-  }
-  ME.needsPasswordChange = false;
+  if(hashPwd(ME.id, n) === ME.h) return err("Choisissez un mot de passe différent de celui d'origine.");
+  const r = await UPCloud.changePassword(o, n); if(r.err) return err(r.err);
+  const chg = lsGet("up_pwdchg", {}); chg[ME.id] = true; lsSet("up_pwdchg", chg);
   ["pwdOld","pwdNew","pwdNew2"].forEach(i => { byId(i).value = ""; }); pwdRulesHtml(); err("");
-  button.disabled = false;
   alert("Mot de passe modifié. Utilisez-le à la prochaine connexion.");
   showView("view-dashboard");
 });
@@ -2305,7 +2655,7 @@ byId("fiche-epreuves-panel").addEventListener("click", async e => {
     const r = (await fAll()).find(x => x.id === op.dataset.epopen); if(!r) return;
     saveBlobAsFile(r.blob, r.nom);
   } else if(dl && canManage(ME)){
-    if(confirm("Supprimer cette épreuve ?")){ await fDel(dl.dataset.epdel); renderEpreuves(); }
+    if(await uiConfirm("Supprimer cette épreuve ?")){ await fDel(dl.dataset.epdel); renderEpreuves(); }
   }
 });
 byId("btnEpAdd").addEventListener("click", async () => {
@@ -2322,11 +2672,49 @@ byId("btnEpAdd").addEventListener("click", async () => {
   renderEpreuves();
 });
 
+
+/* ----- Saisie au clavier : flèches et Entrée pour passer d'une case à l'autre ----- */
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if(!t || t.tagName !== "INPUT") return;
+  const k = e.key;
+  if(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].indexOf(k) < 0) return;
+  const td = t.closest("td"), table = t.closest("table.se-table, table.metrics");
+  if(!td || !table) return;
+  const tr = td.parentElement, rows = Array.prototype.slice.call(table.rows);
+  const inputsIn = r => Array.prototype.slice.call(r.querySelectorAll("input"));
+  let target = null;
+  if(k === "ArrowLeft" || k === "ArrowRight"){
+    const s = t.selectionStart, en = t.selectionEnd, len = t.value.length, all = (s === 0 && en === len);
+    if(k === "ArrowLeft" && !(all || (s === en && s === 0))) return;
+    if(k === "ArrowRight" && !(all || (s === en && en === len))) return;
+    const dir = k === "ArrowRight" ? 1 : -1, list = inputsIn(tr);
+    target = list[list.indexOf(t) + dir];
+    if(!target){
+      for(let r = rows.indexOf(tr) + dir; r >= 0 && r < rows.length; r += dir){
+        const l = inputsIn(rows[r]); if(l.length){ target = dir > 0 ? l[0] : l[l.length - 1]; break; }
+      }
+    }
+  } else {
+    const dir = k === "ArrowUp" ? -1 : 1, col = td.cellIndex;
+    for(let r = rows.indexOf(tr) + dir; r >= 0 && r < rows.length; r += dir){
+      const cell = rows[r].cells[col], inp = cell && cell.querySelector("input");
+      if(inp){ target = inp; break; }
+    }
+  }
+  if(target){ e.preventDefault(); target.focus(); if(target.select) target.select(); }
+});
+document.addEventListener("focusin", e => {
+  const t = e.target;
+  if(t && t.tagName === "INPUT" && !t.classList.contains("txt") && t.closest("table.se-table, table.metrics") && t.select) t.select();
+});
+
 /* ----- Démarrage ----- */
 localStorage.removeItem("up_current_space");
 renderHome();
-(function(){
-  const sid = lsGet("up_session", null), a = DEFAULT_ACCOUNTS.find(x => x.id === sid);
+(async function(){
+  await UPCloud.loadPublic(); renderHome();
+  const id = await UPCloud.restore(), a = DEFAULT_ACCOUNTS.find(x => x.id === id);
   if(a) enterDashboard(a); else showView("view-public");
 })();
 
