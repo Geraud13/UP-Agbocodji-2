@@ -406,6 +406,32 @@ function dataUrlToBlob(u){
   for(let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
   return new Blob([a], {type:mime});
 }
+/* ----- Format des PDF : paysage (par défaut) ou portrait ----- */
+function getOrient(){ try{ if(localStorage.getItem("up_pdf_orient") === "portrait") return "portrait"; }catch(e){} return "landscape"; }
+function paintOrient(d){ const c = getOrient(); d.querySelectorAll("button").forEach(b => { const on = b.dataset.o === c; b.style.background = on ? "#1f7a4d" : "#fff"; b.style.color = on ? "#fff" : "#1f7a4d"; }); }
+function setOrient(o){ try{ localStorage.setItem("up_pdf_orient", o); }catch(e){} document.querySelectorAll(".pdf-orient").forEach(paintOrient); }
+function orientPicker(){
+  const d = document.createElement("div"); d.className = "pdf-orient";
+  d.style.cssText = "display:flex; gap:6px; align-items:center; flex-wrap:wrap; width:100%; margin:8px 0; font-size:.85rem;";
+  d.innerHTML = '<span>Format du PDF :</span>' + [["landscape","▭ Paysage"],["portrait","▯ Portrait"]].map(x => '<button type="button" data-o="' + x[0] + '" style="padding:6px 12px; border:1.5px solid #1f7a4d; border-radius:16px; font-weight:700; cursor:pointer;">' + x[1] + '</button>').join("");
+  d.addEventListener("click", e => { const o = e.target.dataset && e.target.dataset.o; if(o) setOrient(o); });
+  paintOrient(d); return d;
+}
+function askChoice(message, choices){
+  return new Promise(res => {
+    const old = document.getElementById("askChoiceModal"); if(old) old.remove();
+    const m = document.createElement("div"); m.id = "askChoiceModal";
+    m.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px;";
+    const box = document.createElement("div"); box.style.cssText = "background:#fff; color:#111; border-radius:14px; padding:20px; max-width:380px; width:100%; max-height:90vh; overflow:auto;";
+    const t = document.createElement("div"); t.style.cssText = "white-space:pre-line; line-height:1.45; margin-bottom:14px;"; t.textContent = message; box.appendChild(t);
+    choices.forEach(c => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = c.label;
+      b.style.cssText = "display:block; width:100%; margin-top:8px; padding:12px; border-radius:10px; font-weight:700; cursor:pointer; border:1.5px solid #1f7a4d; " + (c.primary ? "background:#1f7a4d; color:#fff;" : "background:#fff; color:#1f7a4d;");
+      b.addEventListener("click", () => { m.remove(); res(c.value); }); box.appendChild(b);
+    });
+    m.appendChild(box); m.addEventListener("click", e => { if(e.target === m){ m.remove(); res("cancel"); } }); document.body.appendChild(m);
+  });
+}
 function askConfirm(message, yesLabel, onYes){
   let m = document.getElementById("askConfirmModal");
   if(m) m.remove();
@@ -1012,7 +1038,8 @@ function processDataToRows(gradesObj){
 function buildPdfDoc(meta, gradesObj, schoolsList){
   if(!window.jspdf){ return null; }
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({orientation:"landscape", unit:"pt", format:"a4"});
+  const PT = getOrient() === "portrait";
+  const doc = new jsPDF({orientation:getOrient(), unit:"pt", format:"a4"});
   const pw = doc.internal.pageSize.getWidth();
   const marginX = 16;
 
@@ -1057,14 +1084,14 @@ function buildPdfDoc(meta, gradesObj, schoolsList){
   const rows = processDataToRows(gradesObj);
   const pageH = doc.internal.pageSize.getHeight();
   const availableH = pageH - startY - 16;
-  const bodyRowH = Math.max(18, Math.floor((availableH - 60) / rows.length));
+  const bodyRowH = Math.min(PT ? 44 : 999, Math.max(18, Math.floor((availableH - 60) / rows.length)));
 
   doc.autoTable({
     head, body: rows, startY,
     margin:{left:marginX, right:marginX, bottom:12},
-    styles:{fontSize:6.5, cellPadding:2, halign:"center", valign:"middle", lineColor:[120,120,120], lineWidth:0.4, minCellHeight:bodyRowH},
-    headStyles:{fillColor:[31,122,77], textColor:255, fontSize:6.5, minCellHeight:18},
-    columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:34, fontSize:7.5}},
+    styles:{fontSize:PT ? 4.6 : 6.5, cellPadding:PT ? 0.8 : 2, halign:"center", valign:"middle", lineColor:[120,120,120], lineWidth:0.4, minCellHeight:bodyRowH},
+    headStyles:{fillColor:[31,122,77], textColor:255, fontSize:PT ? 4.6 : 6.5, minCellHeight:18},
+    columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:PT ? 28 : 34, fontSize:PT ? 6 : 7.5}},
     theme:"grid",
     didParseCell: function(data){
       if(data.section === "body" && data.row.index === rows.length-1){
@@ -1350,6 +1377,20 @@ function previewSynthesePdf(){
         <p class="muted" style="margin-top:12px;">Pour que les écoles voient l'équipe, envoyez-leur le « pack UP » (menu Sauvegarde).</p>
       </div>
       <div class="card">
+        <h2>🧮 Formules de calcul</h2>
+        <p class="muted" id="fxInfo"></p>
+        <p class="muted">Modifiez les formules comme dans Excel. Elles s'appliquent à tous les utilisateurs et à toutes les nouvelles saisies ; pour les fiches déjà enregistrées, une confirmation vous est demandée.</p>
+        <details style="margin-bottom:12px;"><summary style="cursor:pointer; font-weight:700;">Variables et fonctions disponibles</summary>
+          <p class="muted" style="line-height:1.5;"><b>Valeurs saisies</b> : INS_G, INS_F (inscrits G/F) · COMP_G, COMP_F (ont composé) · SEUIL_G, SEUIL_F (maîtrise minimale / seuil atteint).<br>
+          <b>Valeurs calculées</b> (utilisables dans les formules suivantes) : INS_T, COMP_T, SEUIL_T, PART_G, PART_F, PART_T (maîtrise partielle). <b>LIGNE</b> = nom de l'épreuve.<br>
+          <b>Opérateurs</b> : + − * / ( ) = &lt;&gt; &lt; &gt; &lt;= &gt;=<br>
+          <b>Fonctions</b> : SI(test; a; b) · ET(…) · OU(…) · ARRONDI(x; n) · MOYENNE(…) · SOMME(…) · MAX(…) · MIN(…) · ABS(x) · PCT(a; b) = a ÷ b × 100 · VAL("MATHS"; "PART_T") = valeur d'une autre épreuve · COL("SEUIL_G") = toutes les épreuves saisies.<br>
+          Séparez les arguments par « ; » et écrivez les décimaux avec un point.</p></details>
+        <div id="fxList"></div>
+        <p id="fxErr" style="color:#c0392b; margin:6px 0 0;"></p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button class="btn" id="btnFxSave">Enregistrer les formules</button><button class="btn secondary" id="btnFxReset">Rétablir les formules d'origine</button></div>
+      </div>
+      <div class="card">
         <h2>🔐 Comptes des écoles</h2>
         <p class="muted">Créez le compte d'une école : le système génère un mot de passe par défaut, à envoyer au directeur. Il le changera à sa première connexion.</p>
         <label>Nom de l'école</label><input type="text" id="acctNom" placeholder="Ex : EPP Agbocodji A">
@@ -1562,7 +1603,7 @@ function importPackFile(file){
       const rows = {}; eprFor(c).forEach(e => rows[e] = emptyRow());
       classes[c] = {ig:"", iff:"", rows, master:{}};
     });
-    return {info:{zone:"",up:"AGBOCODJI 2",ecole:"",annee:"",circ:"ABOMEY-CALAVI 5",lieu:"Godomey",date:""}, classes, ci:{ig:"",iff:"",cg:"",cf:"",ag:"",af:""}, obsGen:{}};
+    return {info:{zone:"",up:"AGBOCODJI 2",ecole:"",annee:"",circ:"ABOMEY-CALAVI 5",lieu:"Godomey",date:""}, classes, ci:{ig:"",iff:"",cg:"",cf:"",ag:"",af:""}, obsGen:{}, fv:fxLoad().ver};
   }
   function normalize(s){
     const b = emptyState(); if(!s) return b;
@@ -1573,6 +1614,8 @@ function importPackFile(file){
       eprFor(c).forEach(e => { if(sc.rows && sc.rows[e]) b.classes[c].rows[e] = Object.assign(emptyRow(), sc.rows[e]); });
     });
     b.ci = Object.assign(b.ci, s.ci || {}); b.obsGen = s.obsGen || {};
+    // une fiche déjà remplie avant tout changement de formules garde la version 1
+    b.fv = (s.fv != null) ? s.fv : (/"(?:ig|iff|cg|cf|ag|af)":"[^"]/.test(JSON.stringify(s)) ? 1 : b.fv);
     return b;
   }
   const key = () => "up_synth_e" + etape;
@@ -1583,47 +1626,49 @@ function importPackFile(file){
   }
 
   /* --- calculs --- */
-  // ENSEMBLE : somme des effectifs de la colonne / nombre de matières saisies, arrondie à l'unité
+  // Les colonnes calculées viennent des formules (modifiables par le RUP / Co-RUP) : voir FX_META
+  const fnum = v => typeof v === "number" && !isNaN(v) ? v : 0;
+  const fstr = v => (typeof v === "number" && !isNaN(v)) ? String(Math.round(v * 100) / 100).replace(".", ",") : "";
+  const fpct = v => (typeof v === "number" && !isNaN(v)) ? fmtPct(v) : "";
+  function colsFrom(X, v){
+    const ctx = {vars:v};
+    v.INS_T = fnum(fxRun("ins_t", X, ctx)); v.COMP_T = fnum(fxRun("comp_t", X, ctx)); v.SEUIL_T = fnum(fxRun("seuil_t", X, ctx));
+    v.PART_G = fnum(fxRun("part_g", X, ctx)); v.PART_F = fnum(fxRun("part_f", X, ctx)); v.PART_T = fnum(fxRun("part_t", X, ctx));
+    return {it:v.INS_T, ct:v.COMP_T, at:v.SEUIL_T, pg:v.PART_G, pf:v.PART_F, pt:v.PART_T,
+      rg:fpct(fxRun("pct_g", X, ctx)), rf:fpct(fxRun("pct_f", X, ctx)), rt:fpct(fxRun("pct_t", X, ctx))};
+  }
+  // ENSEMBLE : calculé à partir des épreuves saisies (formules ens_seuil_g / ens_seuil_f)
   function ens(c, S){
-    S = S || st; let n = 0, sag = 0, saf = 0, spg = 0, spf = 0;
-    const E0 = S.classes[c].rows["ENSEMBLE"];
-    if(E0.fx) return {n:1, ag:E0.fx.ag, af:E0.fx.af, pg:nv(E0.cg) - E0.fx.ag, pf:nv(E0.cf) - E0.fx.af};   // synthèse UP : somme des écoles
-    eprFor(c).filter(e => e !== "ENSEMBLE").forEach(e => {
-      const r = S.classes[c].rows[e];
-      if(r.ag !== "" || r.af !== ""){
-        const cg = nv(r.cg), cf = nv(r.cf), ag = nv(r.ag), af = nv(r.af);
-        n++; sag += ag; saf += af; spg += cg - ag; spf += cf - af;
-      }
-    });
-    if(!n) return {n:0, ag:0, af:0, pg:0, pf:0};
-    const ag = Math.round(sag / n), af = Math.round(saf / n), E = S.classes[c].rows["ENSEMBLE"];
-    return {n, ag, af, pg:nv(E.cg) - ag, pf:nv(E.cf) - af};
+    S = S || st; const E0 = S.classes[c].rows["ENSEMBLE"];
+    if(E0.fx) return {n:1, ag:E0.fx.ag, af:E0.fx.af};   // synthèse UP : somme des écoles
+    const rows = eprFor(c).filter(e => e !== "ENSEMBLE").map(e => calc(c, e, S)).filter(v => v.has);
+    if(!rows.length) return {n:0, ag:0, af:0};
+    const X = fxFor(S), ctx = {vars:{}, COL:name => rows.map(v => v.vars[name])};
+    return {n:rows.length, ag:fnum(fxRun("ens_seuil_g", X, ctx)), af:fnum(fxRun("ens_seuil_f", X, ctx))};
   }
   function calc(c, e, S){
     S = S || st;
-    const sc = S.classes[c], r = sc.rows[e];
+    const sc = S.classes[c], r = sc.rows[e], X = fxFor(S);
     const ig = nv(sc.ig), iF = nv(sc.iff), cg = nv(r.cg), cf = nv(r.cf);
-    if(e === "ENSEMBLE"){
-      const x = ens(c, S);
-      return {ig, iF, it:ig+iF, cg, cf, ct:cg+cf, ag:x.ag, af:x.af, at:x.ag+x.af, pg:x.pg, pf:x.pf, pt:x.pg+x.pf, has:x.n > 0 && (cg+cf) > 0};
-    }
-    const ag = nv(r.ag), af = nv(r.af);
-    return {ig, iF, it:ig+iF, cg, cf, ct:cg+cf, ag, af, at:ag+af, pg:cg-ag, pf:cf-af, pt:(cg+cf)-(ag+af), has:(r.ag !== "" || r.af !== "")};
+    let ag, af, has;
+    if(e === "ENSEMBLE"){ const x = ens(c, S); ag = x.ag; af = x.af; has = x.n > 0 && (cg + cf) > 0; }
+    else { ag = nv(r.ag); af = nv(r.af); has = (r.ag !== "" || r.af !== ""); }
+    const v = {INS_G:ig, INS_F:iF, COMP_G:cg, COMP_F:cf, SEUIL_G:ag, SEUIL_F:af, LIGNE:e};
+    return Object.assign({ig, iF, cg, cf, ag, af, has, vars:v}, colsFrom(X, v));
   }
-  // À RENFORCER : Maths = partielle (T) de MATHS ; Français = moyenne arrondie des partielles (T) de CE, EE, DICTEE
+  // À RENFORCER (ligne ENSEMBLE) : formules renf_m_ens / renf_f_ens
   function renf(c, S){
-    { const E0 = (S || st).classes[c].rows["ENSEMBLE"]; if(E0.rx) return E0.rx; }   // synthèse UP : somme des écoles
-    const part = e => { const v = calc(c, e, S); return v.has ? v.pt : null; };
-    const m = part("MATHS"), fr = ["CE","EE","DICTEE"].map(part).filter(x => x !== null);
-    return {m: m === null ? "" : String(m), f: fr.length ? String(Math.round(fr.reduce((a, b) => a + b, 0) / fr.length)) : ""};
+    S = S || st; const E0 = S.classes[c].rows["ENSEMBLE"];
+    if(E0.rx) return E0.rx;   // synthèse UP : somme des écoles
+    const X = fxFor(S), ctx = {vars:{LIGNE:"ENSEMBLE"}, VAL:(row, name) => { if(!eprFor(c).includes(row)) return ""; const v = calc(c, row, S); return v.has ? v.vars[name] : ""; }};
+    return {m:fstr(fxRun("renf_m_ens", X, ctx)), f:fstr(fxRun("renf_f_ens", X, ctx))};
   }
-  // À RENFORCER ligne par ligne : MATHS -> colonne Maths ; CE, EE, DICTEE -> colonne Français ; ENSEMBLE -> synthèse
+  // À RENFORCER ligne par ligne : formules renf_m / renf_f
   function renfRow(c, e, S){
     if(e === "ENSEMBLE") return renf(c, S);
-    const v = calc(c, e, S); if(!v.has) return {m:"", f:""};
-    if(e === "MATHS") return {m:String(v.pt), f:""};
-    if(e === "CE" || e === "EE" || e === "DICTEE") return {m:"", f:String(v.pt)};
-    return {m:"", f:""};
+    S = S || st; const v = calc(c, e, S); if(!v.has) return {m:"", f:""};
+    const X = fxFor(S), ctx = {vars:v.vars};
+    return {m:fstr(fxRun("renf_m", X, ctx)), f:fstr(fxRun("renf_f", X, ctx))};
   }
   function genRows(S){
     const rows = [];
@@ -1637,9 +1682,10 @@ function importPackFile(file){
     rows.forEach(r => ["ig","iff","cg","cf","ag","af"].forEach(f => t[f] += r[f]));
     return rows.concat([t]);
   }
-  function genCells(r){
-    const it = r.ig + r.iff, ct = r.cg + r.cf, at = r.ag + r.af;
-    return {it, ct, at, rg:pc(r.ag, r.cg), rf:pc(r.af, r.cf), rt:pc(at, ct)};
+  function genCells(r, S){
+    const v = {INS_G:r.ig, INS_F:r.iff, COMP_G:r.cg, COMP_F:r.cf, SEUIL_G:r.ag, SEUIL_F:r.af, LIGNE:r.k};
+    const o = colsFrom(fxFor(S || st), v);
+    return {it:o.it, ct:o.ct, at:o.at, rg:o.rg, rf:o.rf, rt:o.rt};
   }
 
   /* --- onglet classes --- */
@@ -1671,13 +1717,13 @@ function importPackFile(file){
   }
   function refreshClass(){
     const sc = st.classes[cls], rn = renf(cls);
-    $("se-it").textContent = nv(sc.ig) + nv(sc.iff);
+    $("se-it").textContent = fnum(fxRun("ins_t", fxFor(st), {vars:{INS_G:nv(sc.ig), INS_F:nv(sc.iff)}}));
     eprFor(cls).forEach((e, i) => {
       const v = calc(cls, e), set = (id, x) => { const el = $("sc" + i + "_" + id); if(el) el.textContent = x; };
       set("ig", sh(v.ig)); set("if", sh(v.iF)); set("it", sh(v.it));
       set("ct", v.has ? v.ct : ""); set("at", v.has ? v.at : "");
       set("pg", v.has ? v.pg : ""); set("pf", v.has ? v.pf : ""); set("pt", v.has ? v.pt : "");
-      set("rg", v.has ? pc(v.ag, v.cg) : ""); set("rf", v.has ? pc(v.af, v.cf) : ""); set("rt", v.has ? pc(v.at, v.ct) : "");
+      set("rg", v.has ? v.rg : ""); set("rf", v.has ? v.rf : ""); set("rt", v.has ? v.rt : "");
       if(e === "ENSEMBLE"){ set("ag", v.has ? v.ag : ""); set("af", v.has ? v.af : ""); }
       const rr = renfRow(cls, e); set("rm", rr.m); set("rrf", rr.f);
       const bad = (f, cond) => { const el = $("seClassTable").querySelector(`[data-e="${i}"][data-f="${f}"]`); if(el) el.classList.toggle("bad", !!cond); };
@@ -1693,7 +1739,7 @@ function importPackFile(file){
     for(let i=0;i<4;i++) h += "<th>G</th><th>F</th><th>T</th>";
     h += "</tr>";
     rows.forEach(r => {
-      const g = genCells(r), isCI = r.k === "CI" && etape < 2, isT = r.k === "TOTAL";
+      const g = genCells(r, st), isCI = r.k === "CI" && etape < 2, isT = r.k === "TOTAL";
       const ci = f => `<td><input type="text" inputmode="numeric" data-ci="${f}" value="${esc(st.ci[f])}"></td>`;
       h += `<tr class="${isT ? "total-row" : ""}"><td class="lbl">${r.k}</td>
         ${isCI ? ci("ig") + ci("iff") : `<td class="calc">${sh(r.ig)}</td><td class="calc">${sh(r.iff)}</td>`}<td class="calc" id="ge_${r.k}_it">${sh(g.it)}</td>
@@ -1707,7 +1753,7 @@ function importPackFile(file){
   function refreshEcoleCI(){
     const rows = withTotal(genRows(st));
     ["CI","TOTAL"].forEach(k => {
-      const r = rows.find(x => x.k === k), g = genCells(r);
+      const r = rows.find(x => x.k === k), g = genCells(r, st);
       ["it","ct","at","rg","rf","rt"].forEach(f => { const el = $("ge_" + k + "_" + f); if(el) el.textContent = (f === "it" || f === "ct" || f === "at") ? sh(g[f]) : g[f]; });
     });
     const t = rows.find(x => x.k === "TOTAL");
@@ -1731,7 +1777,7 @@ const head = [[
       const v = calc(c, e, S), r = S.classes[c].rows[e], h = x => v.has ? String(x) : "", rr = renfRow(c, e, S);
       const insc = [sh(v.ig), sh(v.iF), sh(v.it)];
       return [e].concat(insc, [h(v.cg), h(v.cf), h(v.ct), h(v.pg), h(v.pf), h(v.pt), h(v.ag), h(v.af), h(v.at),
-        v.has ? pc(v.ag, v.cg) : "", v.has ? pc(v.af, v.cf) : "", v.has ? pc(v.at, v.ct) : "", rr.m, rr.f, isUP ? "" : r.obs]);
+        v.has ? v.rg : "", v.has ? v.rf : "", v.has ? v.rt : "", rr.m, rr.f, isUP ? "" : r.obs]);
     });
     return {kind:"class", colw:CLASS_COLW, title:"SYNTHÈSE DES RÉSULTATS DE L’ÉVALUATION SOMMATIVE N°" + etape,
       info:["Zone : " + (i.zone || "……"), "UP : " + (i.up || ""), "École : " + (isUP ? "" : (i.ecole || ""))], classLine:"CLASSE : " + c,
@@ -1746,7 +1792,7 @@ const head = [[
       {content:"ONT RÉUSSI", colSpan:3}, {content:"TAUX DE RÉUSSITE", colSpan:3}, {content:"OBS", rowSpan:2}
     ], [].concat(G3, G3, G3, G3)];
     const body = rows.map(r => {
-      const g = genCells(r), has = (r.cg + r.cf) > 0;
+      const g = genCells(r, S), has = (r.cg + r.cf) > 0;
       return [r.k, sh(r.ig), sh(r.iff), sh(g.it), sh(r.cg), sh(r.cf), sh(g.ct), sh(r.ag), sh(r.af), sh(g.at),
         has ? g.rg : "", has ? g.rf : "", has ? g.rt : "", isUP ? "" : (S.obsGen[r.k] || "")];
     });
@@ -1762,48 +1808,53 @@ const head = [[
     if(!window.jspdf) return null;
     const {jsPDF} = window.jspdf;
     const newDoc = o => { if(base){ base.addPage("a4", o); return base; } return new jsPDF({orientation:o, unit:"pt", format:"a4"}); };
+    const O = getOrient(), LS = O === "landscape";
     if(sp.kind === "class"){
-      const doc = newDoc("landscape");
-      const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = 52;
-      const W = sp.colw, tw = pw - 2*mx, k = tw / W.reduce((s, x) => s + x, 0);
-      doc.setFont("helvetica", "normal"); doc.setFontSize(15); doc.text(sp.title, pw/2, 86, {align:"center"});
-      doc.setFont("times", "normal"); doc.setFontSize(11);
-      doc.text(sp.info[0], mx + 16, 112); doc.text(sp.info[1], mx + 115, 112); doc.text(sp.info[2], mx + 386, 112);
-      doc.setFont("times", "bold"); doc.text(sp.classLine, mx + 16, 137);
-      const cw = {}; W.forEach((w, i) => { cw[i] = {cellWidth: w * k}; });
+      const doc = newDoc(O);
+      const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = LS ? 52 : 28;
+      const W = sp.colw, tw = pw - 2*mx, k = tw / W.reduce((a, x) => a + x, 0);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(LS ? 15 : 12); doc.text(sp.title, pw/2, LS ? 86 : 64, {align:"center"});
+      doc.setFont("times", "normal"); doc.setFontSize(LS ? 11 : 10);
+      let sy;
+      if(LS){ doc.text(sp.info[0], mx + 16, 112); doc.text(sp.info[1], mx + 115, 112); doc.text(sp.info[2], mx + 386, 112); doc.setFont("times", "bold"); doc.text(sp.classLine, mx + 16, 137); sy = 162; }
+      else { doc.text(sp.info[0], mx, 92); doc.text(sp.info[1], mx + 140, 92); doc.text(sp.info[2], mx, 108); doc.setFont("times", "bold"); doc.text(sp.classLine, mx, 130); sy = 144; }
+      const cw = {}; W.forEach((w, i2) => { cw[i2] = {cellWidth: w * k}; });
       doc.autoTable({
-        head:sp.head, body:sp.body, startY:162, margin:{left:mx, right:mx, bottom:30}, tableWidth:tw, theme:"grid",
-        styles:{font:"times", fontSize:9, cellPadding:{top:1.5, bottom:1.5, left:2, right:2}, halign:"center", valign:"middle", lineColor:[0,0,0], lineWidth:0.6, minCellHeight:20, textColor:[0,0,0]},
-        headStyles:{fillColor:[255,255,255], textColor:[0,0,0], fontStyle:"bold", fontSize:9, lineColor:[0,0,0], lineWidth:0.6},
+        head:sp.head, body:sp.body, startY:sy, margin:{left:mx, right:mx, bottom:30}, tableWidth:tw, theme:"grid",
+        styles:{font:"times", fontSize:LS ? 9 : 6.6, cellPadding:LS ? {top:1.5, bottom:1.5, left:2, right:2} : 1, halign:"center", valign:"middle", lineColor:[0,0,0], lineWidth:0.6, minCellHeight:LS ? 20 : 24, textColor:[0,0,0]},
+        headStyles:{fillColor:[255,255,255], textColor:[0,0,0], fontStyle:"bold", fontSize:LS ? 9 : 6.4, lineColor:[0,0,0], lineWidth:0.6},
         columnStyles:cw,
         didParseCell: d => {
-          if(d.section === "head" && d.row.index === 0) d.cell.styles.minCellHeight = 64;
+          if(d.section === "head" && d.row.index === 0) d.cell.styles.minCellHeight = LS ? 64 : 58;
           if(d.section === "body" && d.column.index === 0){ d.cell.styles.fontStyle = "bold"; d.cell.styles.halign = "left"; }
           if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold";
         }
       });
       doc.setFont("times", "normal"); doc.setFontSize(11);
-      doc.text(sp.foot[0], mx + 9, ph - 60); doc.text(sp.foot[1], pw - mx - 117, ph - 65);
+      const fy = LS ? ph - 60 : Math.min(ph - 60, doc.lastAutoTable.finalY + 50);
+      doc.text(sp.foot[0], mx + 9, fy); doc.text(sp.foot[1], pw - mx - 117, fy - (LS ? 5 : 0));
       return doc;
     }
-    const doc = newDoc("portrait");
-    const pw = doc.internal.pageSize.getWidth(), mx = 20;
-    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(sp.topLeft, mx, 28);
-    doc.setFont("helvetica", "normal"); doc.text(sp.topRight, pw - mx, 28, {align:"right"});
-    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(sp.title, pw/2, 56, {align:"center"});
-    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
-    doc.text(sp.info[0], mx, 80); doc.text(sp.info[1], 130, 80); doc.text(sp.info[2], 330, 80);
+    const doc = newDoc(O);
+    const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = LS ? 36 : 20;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(LS ? 10 : 9); doc.text(sp.topLeft, mx, LS ? 34 : 28);
+    doc.setFont("helvetica", "normal"); doc.text(sp.topRight, pw - mx, LS ? 34 : 28, {align:"right"});
+    doc.setFont("helvetica", "bold"); doc.setFontSize(LS ? 13 : 11); doc.text(sp.title, pw/2, LS ? 64 : 56, {align:"center"});
+    doc.setFont("helvetica", "normal"); doc.setFontSize(LS ? 10 : 9);
+    if(LS){ doc.text(sp.info[0], mx, 92); doc.text(sp.info[1], mx + 190, 92); doc.text(sp.info[2], mx + 460, 92); }
+    else { doc.text(sp.info[0], mx, 80); doc.text(sp.info[1], 130, 80); doc.text(sp.info[2], 330, 80); }
     doc.autoTable({
-      head:sp.head, body:sp.body, startY:96, margin:{left:mx, right:mx, bottom:30}, theme:"grid",
-      styles:{fontSize:8, cellPadding:2, halign:"center", valign:"middle", lineColor:[90,90,90], lineWidth:0.5, minCellHeight:34, textColor:20},
-      headStyles:{fillColor:[255,255,255], textColor:20, fontSize:7.5, lineColor:[90,90,90], lineWidth:0.5},
-      columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:56}, 13:{halign:"left", cellWidth:60}},
+      head:sp.head, body:sp.body, startY:LS ? 108 : 96, margin:{left:mx, right:mx, bottom:30}, theme:"grid",
+      styles:{fontSize:LS ? 9.5 : 8, cellPadding:LS ? 3 : 2, halign:"center", valign:"middle", lineColor:[90,90,90], lineWidth:0.5, minCellHeight:LS ? 30 : 34, textColor:20},
+      headStyles:{fillColor:[255,255,255], textColor:20, fontSize:LS ? 9 : 7.5, lineColor:[90,90,90], lineWidth:0.5},
+      columnStyles:{0:{fontStyle:"bold", halign:"left", cellWidth:LS ? 96 : 56}, 13:{halign:"left", cellWidth:LS ? 110 : 60}},
       didParseCell: d => { if(d.section === "body" && d.row.raw[0] === sp.boldRow) d.cell.styles.fontStyle = "bold"; }
     });
-    const y = doc.lastAutoTable.finalY + 28;
-    doc.setFontSize(9); doc.text(sp.dateLine, pw - mx, y, {align:"right"});
-    doc.setFont("helvetica", "bold"); doc.setFontSize(10);
-    doc.text(sp.foot[0], mx + 30, y + 34); doc.text(sp.foot[1], pw - mx - 30, y + 34, {align:"right"});
+    let y = doc.lastAutoTable.finalY + 26;
+    if(y > ph - 70){ doc.addPage("a4", O); y = 60; }
+    doc.setFont("helvetica", "normal"); doc.setFontSize(LS ? 10 : 9); doc.text(sp.dateLine, pw - mx, y, {align:"right"});
+    doc.setFont("helvetica", "bold"); doc.setFontSize(LS ? 11 : 10);
+    doc.text(sp.foot[0], mx + 40, y + 36); doc.text(sp.foot[1], pw - mx - 40, y + 36, {align:"right"});
     return doc;
   }
   function downloadAllSpecs(specs, name){
@@ -1952,11 +2003,13 @@ const head = [[
     ensurePrevModal();
     el.innerHTML = `<div class="se-tabs">${items.map((it, k) => `<button data-i="${k}" class="${k === 0 ? "active" : ""}">${esc(it.label)}</button>`).join("")}</div>
       <div class="scroll-x sepv" style="background:#fff; padding:10px; border-radius:8px; border:1px solid var(--line);"></div>
+      <div class="orient-slot"></div>
       <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn secondary" data-a="prev">👁️ Aperçu PDF</button>
         <button class="btn secondary" data-a="one">📄 PDF de cette fiche</button>
         <button class="btn" data-a="all">📚 PDF de toutes les fiches (${items.length})</button>
       </div>`;
+    el.querySelector(".orient-slot").appendChild(orientPicker());
     const body = el.querySelector(".sepv"); let cur = 0;
     const show = k => { cur = k; body.innerHTML = specHtml(items[k].spec); el.querySelectorAll(".se-tabs button").forEach(b => b.classList.toggle("active", +b.dataset.i === k)); };
     el.querySelector(".se-tabs").addEventListener("click", e => { if(e.target.dataset.i !== undefined) show(+e.target.dataset.i); });
@@ -2060,7 +2113,7 @@ const head = [[
     $("seSlots").innerHTML = ""; slotN = 0;
     list.forEach(x => {
       let s; try{ s = JSON.parse(x.json); }catch(e){ return; }
-      s.info = s.info || {}; if(!s.info.ecole) s.info.ecole = x.name;
+      s.info = s.info || {}; if(!s.info.ecole || /^(rup|co-?rup)$/i.test(String(s.info.ecole).trim())) s.info.ecole = x.name;
       addSlot(); const t = document.querySelectorAll(".se-slot"); t[t.length - 1].value = encodeURIComponent ? btoa(unescape(encodeURIComponent(JSON.stringify({v:1, etape, state:s})))) : "";
     });
     upCompute();
@@ -2084,7 +2137,7 @@ const head = [[
     storageBucket:"up-agbocodji-2.firebasestorage.app", messagingSenderId:"537065366636", appId:"1:537065366636:web:ab5014c31361d09aa6a449"};
   const DOM = "@up-agbocodji2.app";
   const PER = ["up_synth_e1","up_synth_e2","up_synth_e3","diag_draft","up_synth_upinfo","up_pwdchg"];   // propres à chaque compte
-  const SHARED = ["up_schools","up_presence","up_rapports"];                                          // partagés dans l'UP
+  const SHARED = ["up_schools","up_presence","up_rapports","up_formulas"];                                          // partagés dans l'UP
   const ADMINS = ["rup","corup","secretaire"];
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   let auth = null, db = null, ok = false, muted = false, lastRef = 0;
@@ -2230,13 +2283,129 @@ const head = [[
   }
   async function fetchSchoolStates(etape){
     const out = [];
-    for(const a of await listAccounts()){
-      try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:accName({id:a.id, role:"ecole", nom:a.nom}), json:d.data().v}); }catch(e){ console.warn(a.id, e); }
+    const list = (await listAccounts()).map(a => ({id:a.id, name:accName({id:a.id, role:"ecole", nom:a.nom})}));
+    list.push({id:"rup", name:"École du RUP"});     // le RUP a aussi son école
+    for(const a of list){
+      try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:a.name, json:d.data().v}); }catch(e){ console.warn(a.id, e); }
     }
     return out;
   }
   window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates, createSchool, listAccounts, resetSchool, deleteSchool};
 })();
+</script>
+
+<script>
+/* ===== Moteur de formules (style Excel) — les formules sont modifiables par le RUP / Co-RUP ===== */
+const FX_META = [
+  {id:"ins_t",  label:"Inscrits — T",                                   def:"INS_G + INS_F"},
+  {id:"comp_t", label:"Ont composé — T",                                def:"COMP_G + COMP_F"},
+  {id:"seuil_t",label:"Maîtrise minimale / seuil atteint — T",          def:"SEUIL_G + SEUIL_F"},
+  {id:"part_g", label:"Maîtrise partielle / seuil non atteint — G",     def:"COMP_G - SEUIL_G"},
+  {id:"part_f", label:"Maîtrise partielle / seuil non atteint — F",     def:"COMP_F - SEUIL_F"},
+  {id:"part_t", label:"Maîtrise partielle / seuil non atteint — T",     def:"PART_G + PART_F"},
+  {id:"pct_g",  label:"Pourcentage de réussite — G",                    def:"PCT(SEUIL_G; COMP_G)"},
+  {id:"pct_f",  label:"Pourcentage de réussite — F",                    def:"PCT(SEUIL_F; COMP_F)"},
+  {id:"pct_t",  label:"Pourcentage de réussite — T",                    def:"PCT(SEUIL_T; COMP_T)"},
+  {id:"renf_m", label:"À renforcer — Maths (ligne d'une épreuve)",      def:'SI(LIGNE="MATHS"; PART_T; "")'},
+  {id:"renf_f", label:"À renforcer — Français (ligne d'une épreuve)",   def:'SI(OU(LIGNE="CE"; LIGNE="EE"; LIGNE="DICTEE"); PART_T; "")'},
+  {id:"renf_m_ens", label:"À renforcer — Maths (ligne ENSEMBLE)",       def:'VAL("MATHS"; "PART_T")'},
+  {id:"renf_f_ens", label:"À renforcer — Français (ligne ENSEMBLE)",    def:'ARRONDI(MOYENNE(VAL("CE"; "PART_T"); VAL("EE"; "PART_T"); VAL("DICTEE"; "PART_T")); 0)'},
+  {id:"ens_seuil_g", label:"ENSEMBLE — Maîtrise minimale G",            def:'ARRONDI(MOYENNE(COL("SEUIL_G")); 0)'},
+  {id:"ens_seuil_f", label:"ENSEMBLE — Maîtrise minimale F",            def:'ARRONDI(MOYENNE(COL("SEUIL_F")); 0)'}
+];
+const FX_DEF = {}; FX_META.forEach(m => { FX_DEF[m.id] = m.def; });
+const fxCache = {};
+function fxParse(src){
+  src = String(src); if(fxCache[src]) return fxCache[src];
+  const toks = [], re = /\s*(?:(\d+(?:\.\d+)?)|"([^"]*)"|'([^']*)'|([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_0-9]*)|(<>|<=|>=|[-+*\/()=<>;,]))/y;
+  let pos = 0;
+  while(!/^\s*$/.test(src.slice(pos))){
+    re.lastIndex = pos; const m = re.exec(src);
+    if(!m) throw new Error("caractère inattendu près de « " + src.slice(pos).trim().slice(0, 8) + " »");
+    pos = re.lastIndex;
+    if(m[1] !== undefined) toks.push({t:"n", v:parseFloat(m[1])});
+    else if(m[2] !== undefined || m[3] !== undefined) toks.push({t:"s", v:m[2] !== undefined ? m[2] : m[3]});
+    else if(m[4] !== undefined) toks.push({t:"id", v:m[4].toUpperCase()});
+    else toks.push({t:"op", v:m[5]});
+  }
+  let i = 0;
+  const isOp = v => toks[i] && toks[i].t === "op" && toks[i].v === v;
+  const pCmp = () => { const l = pAdd(), t = toks[i]; if(t && t.t === "op" && ["=","<>","<","<=",">",">="].includes(t.v)){ i++; return {k:"cmp", op:t.v, l, r:pAdd()}; } return l; };
+  const pAdd = () => { let l = pMul(); while(isOp("+") || isOp("-")){ const op = toks[i++].v; l = {k:"bin", op, l, r:pMul()}; } return l; };
+  const pMul = () => { let l = pUn(); while(isOp("*") || isOp("/")){ const op = toks[i++].v; l = {k:"bin", op, l, r:pUn()}; } return l; };
+  const pUn = () => { if(isOp("-")){ i++; return {k:"neg", e:pUn()}; } if(isOp("+")){ i++; return pUn(); } return pPrim(); };
+  const pPrim = () => {
+    const t = toks[i++]; if(!t) throw new Error("formule incomplète");
+    if(t.t === "n") return {k:"num", v:t.v};
+    if(t.t === "s") return {k:"str", v:t.v};
+    if(t.t === "id"){
+      if(isOp("(")){ i++; const args = []; if(!isOp(")")){ do{ args.push(pCmp()); } while((isOp(";") || isOp(",")) && ++i); } if(!isOp(")")) throw new Error("parenthèse « ) » manquante"); i++; return {k:"fn", name:t.v, args}; }
+      return {k:"var", name:t.v};
+    }
+    if(t.t === "op" && t.v === "("){ const e = pCmp(); if(!isOp(")")) throw new Error("parenthèse « ) » manquante"); i++; return e; }
+    throw new Error("symbole inattendu « " + t.v + " »");
+  };
+  const ast = pCmp(); if(i < toks.length) throw new Error("formule mal formée près de « " + toks[i].v + " »");
+  return (fxCache[src] = ast);
+}
+function fxEval(src, ctx){
+  const num = v => { if(typeof v === "number") return v; if(v === "" || v == null || v === false) return 0; if(v === true) return 1; const x = parseFloat(String(v).replace(",", ".")); if(isNaN(x)) throw new Error("valeur non numérique « " + v + " »"); return x; };
+  const truthy = v => typeof v === "number" ? v !== 0 : (v === true || (v !== "" && v != null && v !== false));
+  const nums = list => { const o = []; list.forEach(a => (Array.isArray(a) ? a : [a]).forEach(x => { if(typeof x === "number" && !isNaN(x)) o.push(x); })); return o; };
+  const ALIAS = {IF:"SI", AND:"ET", OR:"OU", ROUND:"ARRONDI", AVERAGE:"MOYENNE", SUM:"SOMME"};
+  const ev = n => {
+    switch(n.k){
+      case "num": case "str": return n.v;
+      case "var": { const k = n.name; if(!ctx.vars || !(k in ctx.vars)) throw new Error("variable inconnue « " + k + " »"); return ctx.vars[k]; }
+      case "neg": return -num(ev(n.e));
+      case "bin": { const a = num(ev(n.l)), b = num(ev(n.r)); if(n.op === "+") return a + b; if(n.op === "-") return a - b; if(n.op === "*") return a * b; return b === 0 ? "" : a / b; }
+      case "cmp": {
+        let a = ev(n.l), b = ev(n.r);
+        if(typeof a === "string" || typeof b === "string"){ a = String(a).toUpperCase(); b = String(b).toUpperCase(); } else { a = num(a); b = num(b); }
+        return n.op === "=" ? a === b : n.op === "<>" ? a !== b : n.op === "<" ? a < b : n.op === "<=" ? a <= b : n.op === ">" ? a > b : a >= b;
+      }
+      case "fn": {
+        const f = ALIAS[n.name] || n.name, A = n.args;
+        if(f === "SI"){ if(A.length < 2) throw new Error("SI demande au moins 2 arguments"); return truthy(ev(A[0])) ? ev(A[1]) : (A[2] ? ev(A[2]) : ""); }
+        const vals = A.map(ev);
+        switch(f){
+          case "ET": return vals.every(truthy);
+          case "OU": return vals.some(truthy);
+          case "ARRONDI": { if(!vals.length) throw new Error("ARRONDI demande un nombre"); if(vals[0] === "") return ""; const d = vals.length > 1 ? num(vals[1]) : 0, p = Math.pow(10, d); return Math.round(num(vals[0]) * p) / p; }
+          case "MOYENNE": { const x = nums(vals); return x.length ? x.reduce((s, y) => s + y, 0) / x.length : ""; }
+          case "SOMME": return nums(vals).reduce((s, y) => s + y, 0);
+          case "MAX": { const x = nums(vals); return x.length ? Math.max.apply(null, x) : ""; }
+          case "MIN": { const x = nums(vals); return x.length ? Math.min.apply(null, x) : ""; }
+          case "ABS": return Math.abs(num(vals[0]));
+          case "PCT": { const a = num(vals[0]), b = num(vals[1]); return b > 0 ? a / b * 100 : ""; }
+          case "VAL": if(!ctx.VAL) throw new Error("VAL n'est pas disponible ici"); return ctx.VAL(String(vals[0]).toUpperCase(), String(vals[1]).toUpperCase());
+          case "COL": if(!ctx.COL) throw new Error("COL n'est pas disponible ici"); return ctx.COL(String(vals[0]).toUpperCase());
+          default: throw new Error("fonction inconnue « " + n.name + " »");
+        }
+      }
+    }
+  };
+  return ev(fxParse(src));
+}
+let fxMemo = {raw:null, val:null};
+function fxLoad(){
+  let raw = null; try{ raw = localStorage.getItem("up_formulas"); }catch(e){}
+  if(fxMemo.raw === raw && fxMemo.val) return fxMemo.val;
+  let o = null; try{ o = JSON.parse(raw); }catch(e){}
+  if(!o || typeof o !== "object" || !o.hist) o = {ver:1, min:1, hist:{"1":Object.assign({}, FX_DEF)}, updated:null};
+  fxMemo = {raw, val:o}; return o;
+}
+// formules applicables à une fiche : sa version, ou la plus récente si l'application aux anciennes fiches a été confirmée
+function fxFor(S){
+  const F = fxLoad(), v = Math.max((S && S.fv != null) ? S.fv : F.ver, F.min || 1);
+  return Object.assign({}, FX_DEF, F.hist[String(v)] || F.hist[String(F.ver)] || {});
+}
+function fxRun(id, X, ctx){ try{ return fxEval(X[id], ctx); }catch(e){ try{ return fxEval(FX_DEF[id], ctx); }catch(e2){ return ""; } } }
+function fxCheck(id, expr){
+  const v = {INS_G:12, INS_F:10, COMP_G:11, COMP_F:9, SEUIL_G:8, SEUIL_F:7, INS_T:22, COMP_T:20, SEUIL_T:15, PART_G:3, PART_F:2, PART_T:5, LIGNE:"MATHS"};
+  const r = fxEval(expr, {vars:v, VAL:() => 5, COL:() => [8, 9]});
+  if(!/^renf_/.test(id) && r !== "" && typeof r !== "number") throw new Error("doit donner un nombre");
+}
 </script>
 
 <script>
@@ -2450,7 +2619,7 @@ function openFiche(id){
 /* ----- PDF simples ----- */
 function simplePdf(title, subtitle, sections, filename){
   if(!window.jspdf){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
-  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"pt", format:"a4"});
+  const {jsPDF} = window.jspdf, doc = new jsPDF({orientation:getOrient(), unit:"pt", format:"a4"});
   const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight(), mx = 48; let y = 56;
   doc.setFont("helvetica", "bold"); doc.setFontSize(9.5);
   doc.text("UNITÉ PÉDAGOGIQUE AGBOCODJI 2 — CIRCONSCRIPTION SCOLAIRE D'ABOMEY-CALAVI 5", mx, y); y += 28;
@@ -2459,10 +2628,10 @@ function simplePdf(title, subtitle, sections, filename){
   if(subtitle){ doc.text(subtitle, pw/2, y, {align:"center"}); y += 24; }
   sections.forEach(([h, t]) => {
     if(!t) return;
-    if(y > ph - 90){ doc.addPage(); y = 56; }
+    if(y > ph - 90){ doc.addPage("a4", getOrient()); y = 56; }
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(h, mx, y); y += 16;
     doc.setFont("helvetica", "normal"); doc.setFontSize(10.5);
-    doc.splitTextToSize(t, pw - 2*mx).forEach(l => { if(y > ph - 56){ doc.addPage(); y = 56; } doc.text(l, mx, y); y += 14; });
+    doc.splitTextToSize(t, pw - 2*mx).forEach(l => { if(y > ph - 56){ doc.addPage("a4", getOrient()); y = 56; } doc.text(l, mx, y); y += 14; });
     y += 12;
   });
   savePdf(doc, filename);
@@ -2531,8 +2700,8 @@ byId("btnSavePresence").addEventListener("click", () => {
 });
 byId("btnPresencePdf").addEventListener("click", () => {
   if(!window.jspdf){ alert("Le module PDF n'a pas pu se charger (connexion internet nécessaire) — réessayez."); return; }
-  const {jsPDF} = window.jspdf, doc = new jsPDF({unit:"pt", format:"a4"}), date = currentPresDate() || "";
-  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("LISTE DE PRÉSENCE — UP AGBOCODJI 2", 297, 44, {align:"center"});
+  const {jsPDF} = window.jspdf, doc = new jsPDF({orientation:getOrient(), unit:"pt", format:"a4"}), date = currentPresDate() || "";
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("LISTE DE PRÉSENCE — UP AGBOCODJI 2", doc.internal.pageSize.getWidth() / 2, 44, {align:"center"});
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text("Séance du : " + date, 40, 66);
   doc.autoTable({startY:78, head:[["N°","Nom et prénoms","École","Présent"]], body:presMembers.map((m, i) => [i + 1, m.nom, m.ecole, m.present ? "Oui" : "Non"]),
     theme:"grid", styles:{fontSize:9, cellPadding:5, lineColor:[90,90,90], lineWidth:0.5, textColor:20}, headStyles:{fillColor:[255,255,255], textColor:20}, columnStyles:{0:{cellWidth:30}, 3:{cellWidth:60, halign:"center"}}});
@@ -2589,8 +2758,32 @@ function openManage(){
   openPanel("fiche-manage-panel");
   const t = loadTeam();
   ["rup","corup","secretaire"].forEach(r => { byId("manage-" + r + "-nom").value = (t[r] || {}).nom || ""; });
-  loadSchools(); renderSchools(); renderAccounts();
+  loadSchools(); renderSchools(); renderAccounts(); renderFormulas();
 }
+function renderFormulas(){
+  const F = fxLoad(), cur = Object.assign({}, FX_DEF, F.hist[String(F.ver)] || {});
+  byId("fxInfo").textContent = "Version " + F.ver + (F.updated ? " — modifiée le " + F.updated : " — formules d'origine");
+  byId("fxList").innerHTML = FX_META.map(m => `<div style="margin-bottom:10px;"><label>${esc2(m.label)}</label><input type="text" data-fx="${m.id}" value="${esc2(cur[m.id])}" spellcheck="false" autocapitalize="off" style="font-family:monospace;"></div>`).join("");
+  byId("fxErr").textContent = "";
+}
+byId("btnFxReset").addEventListener("click", () => { byId("fxList").querySelectorAll("[data-fx]").forEach(i => { i.value = FX_DEF[i.dataset.fx]; }); byId("fxErr").textContent = "Formules d'origine remises dans les champs : touchez « Enregistrer » pour les appliquer."; });
+byId("btnFxSave").addEventListener("click", async () => {
+  const F = fxLoad(), cur = Object.assign({}, FX_DEF, F.hist[String(F.ver)] || {}), next = {}, changed = [], err = m => { byId("fxErr").textContent = m; };
+  for(const m of FX_META){
+    const v = byId("fxList").querySelector('[data-fx="' + m.id + '"]').value.trim();
+    if(!v) return err("La formule « " + m.label + " » est vide.");
+    try{ fxCheck(m.id, v); }catch(e){ return err("Formule « " + m.label + " » : " + e.message + "."); }
+    next[m.id] = v; if(v !== cur[m.id]) changed.push(m.label);
+  }
+  if(!changed.length) return err("Aucune formule n'a été modifiée.");
+  err("");
+  const ch = await askChoice("Formules modifiées : " + changed.join(" ; ") + ".\n\nElles s'appliqueront à tous les utilisateurs et aux nouvelles saisies. Voulez-vous aussi recalculer les fiches déjà enregistrées ?",
+    [{label:"Oui, recalculer aussi les fiches déjà enregistrées", value:"all", primary:true}, {label:"Non, seulement les nouvelles saisies", value:"new"}, {label:"Annuler", value:"cancel"}]);
+  if(!ch || ch === "cancel") return;
+  const nvv = F.ver + 1; F.hist[String(nvv)] = next; F.ver = nvv; if(ch === "all") F.min = nvv; F.updated = new Date().toLocaleDateString("fr-FR");
+  lsSet("up_formulas", JSON.stringify(F)); renderFormulas();
+  toast(ch === "all" ? "Formules appliquées à toutes les fiches" : "Formules appliquées aux nouvelles saisies");
+});
 function credMsg(nom, dir, pw){ return "Bonjour " + (dir || "") + ",\nvoici vos accès au portail de l'UP Agbocodji 2 :\nLien : " + location.origin + "\nNOM : " + nom + "\nMot de passe : " + pw + "\nChangez ce mot de passe dès votre première connexion (menu « Changer mon mot de passe »)."; }
 function waLink(tel, text){ let d = String(tel || "").replace(/\D/g, ""); if(d && !d.startsWith("229")) d = "229" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(text); }
 function showCred(nom, dir, tel, pw){
@@ -2812,6 +3005,7 @@ document.addEventListener("focusin", e => {
 
 /* ----- Démarrage ----- */
 localStorage.removeItem("up_current_space");
+["btnPreviewSaisiePdf","btnPreviewSynthesePdf","btnPresencePdf","btnRapPdf"].forEach(id => { const b = byId(id); if(b && b.parentNode) b.parentNode.insertBefore(orientPicker(), b); });
 renderHome();
 (async function(){
   await UPCloud.loadPublic(); renderHome();
