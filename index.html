@@ -1224,6 +1224,16 @@ function previewSynthesePdf(){
         <button data-tab="view">Consulter un code</button>
       </div>
 
+      <div id="seFxBar" style="display:none; position:sticky; top:0; z-index:5; background:#fff; border:1.5px solid #1f7a4d; border-radius:10px; padding:8px; margin-bottom:10px;">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span style="font-weight:800; color:#1f7a4d; font-style:italic;">fx</span>
+          <input id="seFxInput" type="text" spellcheck="false" autocapitalize="off" placeholder="Touchez une cellule calculée" style="flex:1; min-width:0; font-family:monospace; margin:0;">
+          <button class="btn small" id="seFxOk" type="button">✓</button>
+        </div>
+        <div id="seFxName" style="font-size:.78rem; font-weight:700; margin-top:5px;">Touchez une cellule calculée du tableau</div>
+        <div id="seFxMsg" class="muted" style="font-size:.74rem;"></div>
+      </div>
+
       <!-- Fiches par classe -->
       <div id="se-p-classes">
         <div class="se-tabs" id="seClassChips"></div>
@@ -1376,7 +1386,21 @@ function previewSynthesePdf(){
         <div class="photo-upload"><label class="filebtn">Choisir une photo<input type="file" accept="image/*" id="manage-secretaire-photo" style="display:none;"></label></div>
         <p class="muted" style="margin-top:12px;">Pour que les écoles voient l'équipe, envoyez-leur le « pack UP » (menu Sauvegarde).</p>
       </div>
-      <div class="card">
+      <div class="card" id="devCard" style="display:none;">
+        <h2>👤 Utilisateurs et rôles</h2>
+        <p class="muted">Créez des utilisateurs et attribuez-leur un rôle et une fonction. Un changement de rôle s'applique à la prochaine connexion de la personne.</p>
+        <div id="usrList"></div>
+        <h3 style="margin:18px 0 6px;">Créer un utilisateur</h3>
+        <label>NOM de connexion</label><input type="text" id="usrNom" placeholder="Ex : CONSEILLER">
+        <label>Nom de la personne</label><input type="text" id="usrPers" placeholder="Nom et prénoms">
+        <label>Numéro (WhatsApp)</label><input type="tel" id="usrTel" inputmode="tel" placeholder="Ex : 0197000000">
+        <label>Rôle</label><select id="usrRole" style="width:100%; padding:12px; border:1.5px solid var(--line); border-radius:10px; font:inherit; background:#fff;"></select>
+        <label>Fonction (facultatif)</label><input type="text" id="usrFonc" placeholder="Ex : Conseiller pédagogique">
+        <p id="usrErr" style="color:#c0392b; margin:6px 0 0;"></p>
+        <button class="btn" id="btnUsrCreate" style="margin-top:8px;">Créer l'utilisateur</button>
+        <div id="usrCred"></div>
+      </div>
+      <div class="card" id="fxCard" style="display:none;">
         <h2>🧮 Formules de calcul</h2>
         <p class="muted" id="fxInfo"></p>
         <p class="muted">Modifiez les formules comme dans Excel. Elles s'appliquent à tous les utilisateurs et à toutes les nouvelles saisies ; pour les fiches déjà enregistrées, une confirmation vous est demandée.</p>
@@ -2030,7 +2054,11 @@ const head = [[
   }
 
   /* --- navigation et événements --- */
+  function devOn(){ return typeof ME !== "undefined" && isDev(ME); }
   function showTab(t){
+    if(t === "up" && !(typeof ME !== "undefined" && ME && canManage(ME))) t = "classes";
+    $("seFxBar").style.display = (devOn() && (t === "classes" || t === "ecole")) ? "block" : "none";
+    $("se-p-classes").classList.toggle("fx-dev", devOn()); $("se-p-ecole").classList.toggle("fx-dev", devOn());
     document.querySelectorAll("#seTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
     $("se-p-classes").style.display = t === "classes" ? "block" : "none";
     $("se-p-ecole").style.display = t === "ecole" ? "block" : "none";
@@ -2104,6 +2132,40 @@ const head = [[
   });
   $("seCompute").addEventListener("click", upCompute);
   $("seViewBtn").addEventListener("click", viewCode);
+  /* --- barre de formule (réservée au dev) : touchez une cellule calculée --- */
+  const FXCELL = {it:"ins_t", ct:"comp_t", at:"seuil_t", pg:"part_g", pf:"part_f", pt:"part_t", rg:"pct_g", rf:"pct_f", rt:"pct_t"};
+  let fxSel = null;
+  function fxIdOf(cid){
+    let m = /^sc(\d+)_(\w+)$/.exec(cid);
+    if(m){
+      const e = eprFor(cls)[+m[1]], f = m[2];
+      if(FXCELL[f]) return FXCELL[f];
+      if(f === "rm") return e === "ENSEMBLE" ? "renf_m_ens" : "renf_m";
+      if(f === "rrf") return e === "ENSEMBLE" ? "renf_f_ens" : "renf_f";
+      if(e === "ENSEMBLE" && (f === "ag" || f === "af")) return f === "ag" ? "ens_seuil_g" : "ens_seuil_f";
+      return null;
+    }
+    m = /^ge_.+_(it|ct|at|rg|rf|rt)$/.exec(cid); return m ? FXCELL[m[1]] : null;
+  }
+  function fxShow(id, td){
+    document.querySelectorAll(".fx-sel").forEach(x => x.classList.remove("fx-sel")); if(td) td.classList.add("fx-sel");
+    const m = FX_META.find(x => x.id === id); fxSel = id;
+    $("seFxName").textContent = (m ? m.label : id) + " — formule de toute la colonne"; $("seFxInput").value = fxFor(st)[id] || ""; $("seFxMsg").textContent = "";
+  }
+  function onFxCell(e){ if(!devOn()) return; const td = e.target.closest("td[id]"); if(!td) return; const id = fxIdOf(td.id); if(id) fxShow(id, td); }
+  $("seClassTable").addEventListener("click", onFxCell); $("seEcoleTable").addEventListener("click", onFxCell);
+  async function fxApplyBar(){
+    if(!devOn() || !fxSel){ $("seFxMsg").textContent = "Touchez d'abord une cellule calculée."; return; }
+    const v = $("seFxInput").value.trim(), m = FX_META.find(x => x.id === fxSel);
+    if(!v){ $("seFxMsg").textContent = "La formule est vide."; return; }
+    try{ fxCheck(fxSel, v); }catch(e){ $("seFxMsg").textContent = "Formule invalide : " + e.message + "."; return; }
+    if(v === (fxFor(st)[fxSel] || "")){ $("seFxMsg").textContent = "Formule inchangée."; return; }
+    const ch = await fxApplyChanges({[fxSel]: v}, [m.label]); if(!ch) return;
+    refreshClass(); renderEcole();
+    $("seFxMsg").textContent = ch === "all" ? "✓ Appliquée à toutes les fiches." : "✓ Appliquée aux nouvelles saisies (les fiches déjà enregistrées, dont celle-ci, gardent l'ancien calcul).";
+  }
+  $("seFxOk").addEventListener("click", fxApplyBar); $("seFxInput").addEventListener("keydown", e => { if(e.key === "Enter") fxApplyBar(); });
+  { const sty = document.createElement("style"); sty.textContent = ".fx-dev td.calc[id], .fx-dev td.pct[id]{cursor:cell;} .fx-sel{outline:2px solid #1f7a4d; outline-offset:-2px; background:#e8f5ee !important;}"; document.body.appendChild(sty); }
   $("seLoadCloud").addEventListener("click", async () => {
     if(!window.UPCloud || !UPCloud.ok){ alert("Connexion en ligne indisponible."); return; }
     $("seLoadCloud").disabled = true;
@@ -2138,7 +2200,14 @@ const head = [[
   const DOM = "@up-agbocodji2.app";
   const PER = ["up_synth_e1","up_synth_e2","up_synth_e3","diag_draft","up_synth_upinfo","up_pwdchg"];   // propres à chaque compte
   const SHARED = ["up_schools","up_presence","up_rapports","up_formulas"];                                          // partagés dans l'UP
-  const ADMINS = ["rup","corup","secretaire"];
+  const ADMINS = ["dev","rup","corup","secretaire"];
+  let curRole = "ecole";
+  const defRole = id => id === "dev" ? "dev" : (["rup","corup","secretaire"].includes(id) ? id : "ecole");
+  async function readRole(id){
+    const o = {role:defRole(id), fonction:""};
+    try{ const d = await withTimeout(db.doc("roles/" + id).get(), 10000); if(d.exists){ const x = d.data(); if(x.role && id !== "dev") o.role = x.role; o.fonction = x.fonction || ""; } }catch(e){}
+    return o;
+  }
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   let auth = null, db = null, ok = false, muted = false, lastRef = 0;
   try{ firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore(); ok = true; }catch(e){ console.error("Firebase", e); }
@@ -2192,26 +2261,28 @@ const head = [[
     }));
   }
   async function hydrate(id){
-    const admin = ADMINS.includes(id);
+    const rd = await readRole(id); curRole = rd.role;
+    const admin = ADMINS.includes(rd.role);
     lastRef = Date.now();
     await hydrateKeys(PER.map(k => [k, "acc/" + id + "/kv/" + k]), () => true);
     await hydrateKeys(SHARED.filter(k => k !== "up_rapports" || admin).map(k => [k, "shared/" + k]), () => admin);
     // premier envoi du nom de l'école / de l'équipe si rien n'existe encore en ligne
     try{
       if(id.startsWith("ecole")){ const d = await withTimeout(db.doc("names/" + id).get(), 10000); if(!d.exists){ const o = JSON.parse(localStorage.getItem("up_names") || "{}"); if(o[id]) queue("up_names", JSON.stringify(o)); } }
-      if(id === "rup" || id === "corup"){ const t = await withTimeout(db.doc("team/main").get(), 10000); const loc = localStorage.getItem("up_team"); if(!t.exists && loc) queue("up_team", loc); }
+      if(["dev","rup","corup"].includes(rd.role)){ const t = await withTimeout(db.doc("team/main").get(), 10000); const loc = localStorage.getItem("up_team"); if(!t.exists && loc) queue("up_team", loc); }
     }catch(e){}
+    return rd;
   }
   async function refreshShared(){
     const id = uid(); if(!id || Date.now() - lastRef < 15000) return false;
-    lastRef = Date.now(); const admin = ADMINS.includes(id);
+    lastRef = Date.now(); const admin = ADMINS.includes(curRole);
     await loadPublic();
     await hydrateKeys(SHARED.filter(k => k !== "up_rapports" || admin).map(k => [k, "shared/" + k]), () => false);
     return true;
   }
   async function login(a, pw){
     if(!ok) return {err:"Connexion en ligne indisponible."};
-    const email = (a.role === "ecole" ? a.id + "_" + (a.ver || "1") : a.id) + DOM;
+    const email = (a.dyn ? a.id + "_" + (a.ver || "1") : a.id) + DOM;
     try{ await auth.signInWithEmailAndPassword(email, pw); }
     catch(e){
       const c = (e && e.code) || "";
@@ -2224,13 +2295,13 @@ const head = [[
         } else return {err:"NOM ou mot de passe incorrect."};
       } else return {err:"Erreur de connexion (" + c + ")."};
     }
-    await hydrate(a.id);
-    return {ok:true};
+    const rd = await hydrate(a.id);
+    return Object.assign({ok:true}, rd);
   }
   function restore(){
     return new Promise(res => {
       if(!ok) return res(null);
-      const un = auth.onAuthStateChanged(async u => { un(); if(!u || !u.email) return res(null); const id = u.email.split("@")[0].split("_")[0]; await hydrate(id); res(id); });
+      const un = auth.onAuthStateChanged(async u => { un(); if(!u || !u.email) return res(null); const id = u.email.split("@")[0].split("_")[0]; const rd = await hydrate(id); res(Object.assign({id}, rd)); });
     });
   }
   async function logout(){
@@ -2255,15 +2326,21 @@ const head = [[
     await a.createUserWithEmailAndPassword(email, pw); await a.signOut();
   }
   const mapSet = (key, id, val) => { let o = {}; try{ o = JSON.parse(localStorage.getItem(key) || "{}") || {}; }catch(e){} if(val == null) delete o[id]; else o[id] = val; rawSet(key, JSON.stringify(o)); };
-  async function createSchool(o){
+  async function createUser(o){
     const al = "abcdefghjkmnpqrstuvwxyz23456789";
     const id = "e" + Array.from({length:6}, () => al[rnd(al.length)]).join(""), pw = genPwd();
     await secCreate(id + "_1" + DOM, pw);
     await db.doc("accounts/" + id).set({role:"ecole", nom:o.nom, directeur:o.directeur, tel:o.tel, ver:"1", created:Date.now()});
     await db.doc("names/" + id).set({nom:o.nom, v:"1"});
+    if((o.role && o.role !== "ecole") || o.fonction) await db.doc("roles/" + id).set({role:o.role || "ecole", fonction:o.fonction || ""});
     mapSet("up_names", id, o.nom); mapSet("up_vers", id, "1");
     return {id, pw};
   }
+  async function listRoles(){
+    const q = await withTimeout(db.collection("roles").get(), 10000), out = {};
+    q.forEach(d => { out[d.id] = d.data(); }); return out;
+  }
+  async function setRole(id, role, fonction){ await db.doc("roles/" + id).set({role, fonction:fonction || ""}); }
   async function listAccounts(){
     const q = await withTimeout(db.collection("accounts").get(), 10000), out = [];
     q.forEach(d => out.push(Object.assign({id:d.id}, d.data())));
@@ -2279,18 +2356,20 @@ const head = [[
   }
   async function deleteSchool(id){
     await db.doc("accounts/" + id).delete(); await db.doc("names/" + id).delete();
+    try{ await db.doc("roles/" + id).delete(); }catch(e){}
     mapSet("up_names", id, null); mapSet("up_vers", id, null);
   }
   async function fetchSchoolStates(etape){
     const out = [];
-    const list = (await listAccounts()).map(a => ({id:a.id, name:accName({id:a.id, role:"ecole", nom:a.nom})}));
+    const roles = await listRoles().catch(() => ({}));
+    const list = (await listAccounts()).filter(a => !(roles[a.id] && roles[a.id].role !== "ecole")).map(a => ({id:a.id, name:accName({id:a.id, dyn:true, nom:a.nom})}));
     list.push({id:"rup", name:"École du RUP"});     // le RUP a aussi son école
     for(const a of list){
       try{ const d = await withTimeout(db.doc("acc/" + a.id + "/kv/up_synth_e" + etape).get(), 10000); if(d.exists) out.push({id:a.id, name:a.name, json:d.data().v}); }catch(e){ console.warn(a.id, e); }
     }
     return out;
   }
-  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates, createSchool, listAccounts, resetSchool, deleteSchool};
+  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates, createSchool:createUser, createUser, listAccounts, listRoles, setRole, resetSchool, deleteSchool};
 })();
 </script>
 
@@ -2451,7 +2530,7 @@ function sha256(ascii){
 const SALT = "up-agbocodji2|";
 function hashPwd(id, mp){ return sha256(unescape(encodeURIComponent(SALT + id + ":" + mp))); }
 // Comptes d'origine : seules les empreintes (hash) des mots de passe d'origine sont dans le fichier
-const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}]/*END_ACCOUNTS*/;
+const DEFAULT_ACCOUNTS = /*ACCOUNTS*/[{"id": "dev", "role": "dev", "label": "DEV", "nom": "DEV", "h": "3e5f8439242c350048b18c86b8b2867804a17a504fb2bd748fc325838ba7ad8d"}, {"id": "rup", "role": "rup", "label": "RUP", "nom": "RUP", "h": "67c36b613c199e3beae84d21fc9e0a9fb072421b7776855fbce0b392a1595a5f"}, {"id": "corup", "role": "corup", "label": "Co-RUP", "nom": "CORUP", "h": "79114ec8d8dd0c53a46b3c3efba3f3f12a365d80b9f6d289cf3e1a1f345158dd"}, {"id": "secretaire", "role": "secretaire", "label": "Secrétaire", "nom": "SECRETAIRE", "h": "9daa24b73216cb8d482b91943e24d58d46d9d77192fc8a70854fa75902f79354"}]/*END_ACCOUNTS*/;
 
 const byId = id => document.getElementById(id);
 const esc2 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -2486,18 +2565,20 @@ function showView(id){
   if(id === "view-dashboard" && ME && window.UPCloud) UPCloud.refreshShared().then(ch => { if(ch && ME && byId("view-dashboard").classList.contains("active")) renderDashboard(); });
   window.scrollTo(0, 0);
 }
-const isAdmin = a => a.role === "rup" || a.role === "corup" || a.role === "secretaire";
-const canManage = a => a.role === "rup" || a.role === "corup";
-function accName(a){ if(a.role !== "ecole") return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
+const isAdmin = a => ["dev","rup","corup","secretaire"].includes(a.role);
+const canManage = a => ["dev","rup","corup"].includes(a.role);
+const isDev = a => !!a && a.role === "dev";
+const ROLE_LABELS = {ecole:"Directeur d'école", secretaire:"Secrétaire", corup:"Co-RUP", rup:"RUP", dev:"Dev (tous les droits)"};
+function accName(a){ if(!a.dyn) return a.label; return (lsGet("up_names", {})[a.id]) || a.nom; }
 function accHash(a){ return (lsGet("up_pwdchg", {})[a.id]) ? "changed" : a.h; }
 function allAccounts(){
   const n = lsGet("up_names", {}), v = lsGet("up_vers", {});
-  const dyn = Object.keys(n).filter(id => !DEFAULT_ACCOUNTS.some(a => a.id === id)).map(id => ({id, role:"ecole", label:"École", nom:n[id], ver:v[id] || "1"}));
+  const dyn = Object.keys(n).filter(id => !DEFAULT_ACCOUNTS.some(a => a.id === id)).map(id => ({id, role:"ecole", dyn:true, label:"École", nom:n[id], ver:v[id] || "1"}));
   return DEFAULT_ACCOUNTS.concat(dyn);
 }
 function findAccount(nom){
   const k = norm(nom); if(!k) return null;
-  return allAccounts().find(a => a.role === "ecole" ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
+  return allAccounts().find(a => a.dyn ? norm(accName(a)) === k : (norm(a.label) === k || norm(a.nom) === k)) || null;
 }
 function checkLogin(nom, mp){
   const a = findAccount(nom); if(!a) return null;
@@ -2527,7 +2608,7 @@ async function doLogin(){
   if(!r.ok){ if(r.err === "NOM ou mot de passe incorrect.") bad(); else loginErr(r.err); return; }
   fails = 0; loginErr("");
   byId("loginNom").value = ""; byId("loginMp").value = "";
-  enterDashboard(a);
+  enterDashboard(Object.assign({}, a, {role:r.role, fonction:r.fonction}));
 }
 byId("btnLogin").addEventListener("click", doLogin);
 ["loginNom","loginMp"].forEach(id => byId(id).addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); }));
@@ -2553,7 +2634,7 @@ function renderDashboard(){
   const a = ME; if(!a) return;
   const isE = a.role === "ecole";
   byId("dashTop").innerHTML = `<div class="grow"><div class="eyebrow">${isE ? "ESPACE ÉCOLE" : "ESPACE"}</div>
-    <div class="dtitle ${isE ? "caps" : ""}">${esc2(isE ? accName(a) : a.label)}</div>${isE ? `<div class="dsub">Vous pouvez modifier ce nom</div>` : ""}</div>
+    <div class="dtitle ${isE ? "caps" : ""}">${esc2(accName(a))}</div>${isE ? `<div class="dsub">Vous pouvez modifier ce nom</div>` : `<div class="dsub">${esc2(a.fonction || ROLE_LABELS[a.role] || "")}</div>`}</div>
     ${isE ? `<button class="icon-btn-w" data-go="name" title="Modifier le nom">${svg("pencil", 22)}</button>` : ""}
     <button class="icon-btn-w" id="btnLogout" title="Se déconnecter">${svg("logout", 22)}</button>`;
   byId("btnLogout").addEventListener("click", () => askConfirm("Voulez-vous vraiment vous déconnecter ?", "Se déconnecter", async () => { await UPCloud.logout(); localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); }));
@@ -2570,7 +2651,7 @@ function renderDashboard(){
     h += `<div class="grp-title">PILOTAGE</div>`;
     h += rc("presence", "cal", "Présence d'UP", "Voir et modifier la liste des présences", "", "");
     h += rc("rapport", "file", "Rapport d'UP", "Rédiger et consulter le rapport", "red", "Réservé");
-    if(canManage(a)) h += rc("manage", "users", "Gérer l'UP", "Équipe, écoles et membres", "gold", "RUP · Co-RUP");
+    if(canManage(a)) h += rc("manage", "users", "Gérer l'UP", "Équipe, écoles et membres", "gold", "RUP · Co-RUP · DEV");
   } else {
     h += `<div class="grp-title">VIE DE L'UP</div>`;
     h += rc("presence", "cal", "Présence d'UP", "Consultation de la liste des présences", "blue", "Lecture seule");
@@ -2758,7 +2839,20 @@ function openManage(){
   openPanel("fiche-manage-panel");
   const t = loadTeam();
   ["rup","corup","secretaire"].forEach(r => { byId("manage-" + r + "-nom").value = (t[r] || {}).nom || ""; });
-  loadSchools(); renderSchools(); renderAccounts(); renderFormulas();
+  loadSchools(); renderSchools(); renderAccounts();
+  const dv = isDev(ME);
+  byId("devCard").style.display = dv ? "" : "none"; byId("fxCard").style.display = dv ? "" : "none";
+  if(dv){ renderFormulas(); renderUsers(); }
+}
+async function fxApplyChanges(partial, labels){
+  if(!isDev(ME)) return null;
+  const F = fxLoad(), cur = Object.assign({}, FX_DEF, F.hist[String(F.ver)] || {}), next = Object.assign({}, cur, partial);
+  const ch = await askChoice("Formule modifiée : " + labels.join(" ; ") + ".\n\nElle s'appliquera à tous les utilisateurs et aux nouvelles saisies. Voulez-vous aussi recalculer les fiches déjà enregistrées ?",
+    [{label:"Oui, recalculer aussi les fiches déjà enregistrées", value:"all", primary:true}, {label:"Non, seulement les nouvelles saisies", value:"new"}, {label:"Annuler", value:"cancel"}]);
+  if(!ch || ch === "cancel") return null;
+  const nvv = F.ver + 1; F.hist[String(nvv)] = next; F.ver = nvv; if(ch === "all") F.min = nvv; F.updated = new Date().toLocaleDateString("fr-FR");
+  lsSet("up_formulas", JSON.stringify(F));
+  return ch;
 }
 function renderFormulas(){
   const F = fxLoad(), cur = Object.assign({}, FX_DEF, F.hist[String(F.ver)] || {});
@@ -2777,25 +2871,64 @@ byId("btnFxSave").addEventListener("click", async () => {
   }
   if(!changed.length) return err("Aucune formule n'a été modifiée.");
   err("");
-  const ch = await askChoice("Formules modifiées : " + changed.join(" ; ") + ".\n\nElles s'appliqueront à tous les utilisateurs et aux nouvelles saisies. Voulez-vous aussi recalculer les fiches déjà enregistrées ?",
-    [{label:"Oui, recalculer aussi les fiches déjà enregistrées", value:"all", primary:true}, {label:"Non, seulement les nouvelles saisies", value:"new"}, {label:"Annuler", value:"cancel"}]);
-  if(!ch || ch === "cancel") return;
-  const nvv = F.ver + 1; F.hist[String(nvv)] = next; F.ver = nvv; if(ch === "all") F.min = nvv; F.updated = new Date().toLocaleDateString("fr-FR");
-  lsSet("up_formulas", JSON.stringify(F)); renderFormulas();
+  const ch = await fxApplyChanges(next, changed); if(!ch) return; renderFormulas();
   toast(ch === "all" ? "Formules appliquées à toutes les fiches" : "Formules appliquées aux nouvelles saisies");
 });
 function credMsg(nom, dir, pw){ return "Bonjour " + (dir || "") + ",\nvoici vos accès au portail de l'UP Agbocodji 2 :\nLien : " + location.origin + "\nNOM : " + nom + "\nMot de passe : " + pw + "\nChangez ce mot de passe dès votre première connexion (menu « Changer mon mot de passe »)."; }
 function waLink(tel, text){ let d = String(tel || "").replace(/\D/g, ""); if(d && !d.startsWith("229")) d = "229" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(text); }
-function showCred(nom, dir, tel, pw){
-  const msg = credMsg(nom, dir, pw);
-  byId("acctCred").innerHTML = `<div class="infobox" style="margin-top:12px;"><b>Accès à envoyer au directeur</b><br>NOM : <b>${esc2(nom)}</b><br>Mot de passe : <b style="font-size:1.15rem; letter-spacing:.5px;">${esc2(pw)}</b><br><span class="muted">Ce mot de passe ne sera plus affiché : envoyez-le maintenant.</span>
-    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;"><a class="btn small" target="_blank" rel="noopener" href="${esc2(waLink(tel, msg))}" style="text-decoration:none;">📲 Envoyer par WhatsApp</a><button class="btn small secondary" id="btnCredCopy">Copier le message</button></div></div>`;
-  byId("btnCredCopy").addEventListener("click", () => { if(navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Message copié")); });
+function showCred(nom, dir, tel, pw, target){
+  const msg = credMsg(nom, dir, pw), box = byId(target || "acctCred");
+  box.innerHTML = `<div class="infobox" style="margin-top:12px;"><b>Accès à envoyer au directeur</b><br>NOM : <b>${esc2(nom)}</b><br>Mot de passe : <b style="font-size:1.15rem; letter-spacing:.5px;">${esc2(pw)}</b><br><span class="muted">Ce mot de passe ne sera plus affiché : envoyez-le maintenant.</span>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;"><a class="btn small" target="_blank" rel="noopener" href="${esc2(waLink(tel, msg))}" style="text-decoration:none;">📲 Envoyer par WhatsApp</a><button class="btn small secondary cred-copy">Copier le message</button></div></div>`;
+  box.querySelector(".cred-copy").addEventListener("click", () => { if(navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Message copié")); });
 }
 let acctCache = [];
+function roleOptions(sel){ return Object.keys(ROLE_LABELS).map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc2(ROLE_LABELS[k])}</option>`).join(""); }
+let usrCache = [];
+async function renderUsers(){
+  const box = byId("usrList"); box.innerHTML = '<p class="muted">Chargement…</p>'; byId("usrRole").innerHTML = roleOptions("ecole");
+  let accts = [], roles = {};
+  try{ accts = await UPCloud.listAccounts(); roles = await UPCloud.listRoles(); }catch(e){ box.innerHTML = '<p class="muted">Impossible de charger la liste (connexion ?).</p>'; return; }
+  const nm = lsGet("up_names", {}), defRole = id => id === "dev" ? "dev" : (["rup","corup","secretaire"].includes(id) ? id : "ecole");
+  usrCache = DEFAULT_ACCOUNTS.map(a => ({id:a.id, nom:a.label, fixed:true})).concat(accts.map(a => ({id:a.id, nom:nm[a.id] || a.nom, tel:a.tel, pers:a.directeur})));
+  box.innerHTML = usrCache.map(u => {
+    const cur = (roles[u.id] && roles[u.id].role) || defRole(u.id), fon = (roles[u.id] && roles[u.id].fonction) || "";
+    return `<div class="school-card"><b>${esc2(u.nom)}</b><div class="muted">${u.fixed ? "Compte fixe" : esc2((u.pers || "—") + " · " + (u.tel || "—"))}</div>` + (u.id === "dev"
+      ? `<div class="muted">Compte dev : tous les droits (non modifiable).</div>`
+      : `<label>Rôle</label><select data-ur="${u.id}" style="width:100%; padding:10px; border:1.5px solid var(--line); border-radius:10px; font:inherit; background:#fff;">${roleOptions(cur)}</select>
+         <label>Fonction</label><input type="text" data-uf="${u.id}" value="${esc2(fon)}" placeholder="Ex : Conseiller pédagogique">
+         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button class="btn small" data-usave="${u.id}">Enregistrer</button>${u.fixed ? "" : `<button class="btn small secondary" data-ureset="${u.id}">🔑 Nouveau mot de passe</button><button class="btn small secondary" data-udel="${u.id}">Supprimer</button>`}</div>`) + `</div>`;
+  }).join("");
+  const find = id => usrCache.find(x => x.id === id);
+  box.querySelectorAll("[data-usave]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.usave, role = box.querySelector(`[data-ur="${id}"]`).value, fon = box.querySelector(`[data-uf="${id}"]`).value.trim();
+    if(role === "dev" && !(await uiConfirm("Donner TOUS les droits (rôle Dev) à « " + find(id).nom + " » ?"))) return;
+    try{ await UPCloud.setRole(id, role, fon); toast("Rôle enregistré : s'applique à la prochaine connexion"); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
+  }));
+  box.querySelectorAll("[data-ureset]").forEach(b => b.addEventListener("click", async () => {
+    const u = find(b.dataset.ureset); if(!(await uiConfirm("Générer un nouveau mot de passe pour « " + u.nom + " » ? L'ancien ne fonctionnera plus."))) return;
+    try{ const r = await UPCloud.resetSchool(u.id); showCred(u.nom, u.pers, u.tel, r.pw, "usrCred"); byId("usrCred").scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
+  }));
+  box.querySelectorAll("[data-udel]").forEach(b => b.addEventListener("click", async () => {
+    const u = find(b.dataset.udel); if(!(await uiConfirm("Supprimer le compte de « " + u.nom + " » ?"))) return;
+    try{ await UPCloud.deleteSchool(u.id); renderUsers(); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
+  }));
+}
+byId("btnUsrCreate").addEventListener("click", async () => {
+  const nom = byId("usrNom").value.trim().replace(/\s+/g, " "), pers = byId("usrPers").value.trim(), tel = byId("usrTel").value.trim(), role = byId("usrRole").value, fon = byId("usrFonc").value.trim(), err = m => { byId("usrErr").textContent = m; };
+  if(nom.length < 2) return err("Indiquez le NOM de connexion.");
+  if(!pers) return err("Indiquez le nom de la personne.");
+  if(tel.replace(/\D/g, "").length < 8) return err("Indiquez un numéro de téléphone valide.");
+  if(findAccount(nom)) return err("Ce nom est déjà utilisé par un autre compte.");
+  if(role === "dev" && !(await uiConfirm("Créer un utilisateur avec TOUS les droits (Dev) ?"))) return;
+  err(""); const btn = byId("btnUsrCreate"); btn.disabled = true; btn.textContent = "Création…";
+  try{ const r = await UPCloud.createUser({nom, directeur:pers, tel, role, fonction:fon}); showCred(nom, pers, tel, r.pw, "usrCred"); ["usrNom","usrPers","usrTel","usrFonc"].forEach(i => { byId(i).value = ""; }); renderUsers(); }
+  catch(e){ err("Échec de la création (" + ((e && e.code) || "connexion ?") + ")."); }
+  btn.disabled = false; btn.textContent = "Créer l'utilisateur";
+});
 async function renderAccounts(){
   const box = byId("acctList"); box.innerHTML = '<p class="muted">Chargement…</p>';
-  try{ acctCache = await UPCloud.listAccounts(); }catch(e){ box.innerHTML = '<p class="muted">Impossible de charger la liste (connexion ?).</p>'; return; }
+  try{ const roles = await UPCloud.listRoles(); acctCache = (await UPCloud.listAccounts()).filter(a => !(roles[a.id] && roles[a.id].role !== "ecole")); }catch(e){ box.innerHTML = '<p class="muted">Impossible de charger la liste (connexion ?).</p>'; return; }
   const nm = lsGet("up_names", {});
   box.innerHTML = acctCache.length ? acctCache.map(a => `<div class="school-card"><b>${esc2(nm[a.id] || a.nom)}</b><div class="muted">Directeur : ${esc2(a.directeur || "—")} · ${esc2(a.tel || "—")}</div>
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button class="btn small secondary" data-acct-reset="${a.id}">🔑 Nouveau mot de passe</button><button class="btn small secondary" data-acct-del="${a.id}">Supprimer</button></div></div>`).join("") : '<p class="muted">Aucun compte école créé pour l\'instant.</p>';
@@ -3009,8 +3142,8 @@ localStorage.removeItem("up_current_space");
 renderHome();
 (async function(){
   await UPCloud.loadPublic(); renderHome();
-  const id = await UPCloud.restore(), a = allAccounts().find(x => x.id === id);
-  if(a) enterDashboard(a); else showView("view-public");
+  const rs = await UPCloud.restore(), a = rs && allAccounts().find(x => x.id === rs.id);
+  if(a) enterDashboard(Object.assign({}, a, {role:rs.role, fonction:rs.fonction})); else showView("view-public");
 })();
 
 </script>
