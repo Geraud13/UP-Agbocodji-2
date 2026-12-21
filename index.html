@@ -1388,7 +1388,7 @@ function previewSynthesePdf(){
       </div>
       <div class="card" id="devCard" style="display:none;">
         <h2>👤 Utilisateurs et rôles</h2>
-        <p class="muted">Créez des utilisateurs et attribuez-leur un rôle et une fonction. Un changement de rôle s'applique à la prochaine connexion de la personne.</p>
+        <p class="muted">Créez des utilisateurs et attribuez-leur un rôle et une fonction. Un changement de rôle s'applique à la prochaine connexion de la personne. « Agir en tant que » ouvre l'espace d'un utilisateur sans son mot de passe, pour remplir ou corriger à sa place (chaque ouverture est enregistrée).</p>
         <div id="usrList"></div>
         <h3 style="margin:18px 0 6px;">Créer un utilisateur</h3>
         <label>NOM de connexion</label><input type="text" id="usrNom" placeholder="Ex : CONSEILLER">
@@ -2157,11 +2157,10 @@ const head = [[
   async function fxApplyBar(){
     if(!devOn() || !fxSel){ $("seFxMsg").textContent = "Touchez d'abord une cellule calculée."; return; }
     const v = $("seFxInput").value.trim(), m = FX_META.find(x => x.id === fxSel);
-    if(!v){ $("seFxMsg").textContent = "La formule est vide."; return; }
     try{ fxCheck(fxSel, v); }catch(e){ $("seFxMsg").textContent = "Formule invalide : " + e.message + "."; return; }
     if(v === (fxFor(st)[fxSel] || "")){ $("seFxMsg").textContent = "Formule inchangée."; return; }
-    const ch = await fxApplyChanges({[fxSel]: v}, [m.label]); if(!ch) return;
-    refreshClass(); renderEcole();
+    const ch = await fxApplyChanges({[fxSel]: v}, [m.label + (v ? "" : " (formule supprimée : la colonne restera vide)")]); if(!ch) return;
+    refreshClass(); renderEcole(); fxShow(fxSel, document.querySelector(".fx-sel"));
     $("seFxMsg").textContent = ch === "all" ? "✓ Appliquée à toutes les fiches." : "✓ Appliquée aux nouvelles saisies (les fiches déjà enregistrées, dont celle-ci, gardent l'ancien calcul).";
   }
   $("seFxOk").addEventListener("click", fxApplyBar); $("seFxInput").addEventListener("keydown", e => { if(e.key === "Enter") fxApplyBar(); });
@@ -2211,7 +2210,9 @@ const head = [[
   const _set = Storage.prototype.setItem, _rem = Storage.prototype.removeItem;
   let auth = null, db = null, ok = false, muted = false, lastRef = 0;
   try{ firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore(); ok = true; }catch(e){ console.error("Firebase", e); }
-  const uid = () => (auth && auth.currentUser && auth.currentUser.email) ? auth.currentUser.email.split("@")[0].split("_")[0] : null;
+  let actId = null, selfRole = "ecole";   // actId : compte au nom duquel le dev agit
+  const realUid = () => (auth && auth.currentUser && auth.currentUser.email) ? auth.currentUser.email.split("@")[0].split("_")[0] : null;
+  const uid = () => realUid() ? (actId || realUid()) : null;
   const rawSet = (k, v) => { muted = true; try{ _set.call(localStorage, k, v); }catch(e){} muted = false; };
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), ms))]);
 
@@ -2261,7 +2262,7 @@ const head = [[
     }));
   }
   async function hydrate(id){
-    const rd = await readRole(id); curRole = rd.role;
+    const rd = await readRole(id); curRole = rd.role; if(!actId) selfRole = rd.role;
     const admin = ADMINS.includes(rd.role);
     lastRef = Date.now();
     await hydrateKeys(PER.map(k => [k, "acc/" + id + "/kv/" + k]), () => true);
@@ -2306,11 +2307,27 @@ const head = [[
   }
   async function logout(){
     try{ if(Object.keys(pending).length) await flush(); }catch(e){}
+    actId = null;
     try{ if(auth) await auth.signOut(); }catch(e){}
     PER.concat(SHARED).forEach(k => _rem.call(localStorage, k));
     status("");
   }
+  async function actAs(id){
+    if(!realUid() || selfRole !== "dev") throw {code:"reserve-au-dev"};
+    if(Object.keys(pending).length) await flush();
+    PER.forEach(k => _rem.call(localStorage, k));
+    actId = id;
+    try{ await db.collection("audit").add({by:realUid(), as:id, at:Date.now()}); }catch(e){}
+    return await hydrate(id);
+  }
+  async function stopAct(){
+    if(Object.keys(pending).length) await flush();
+    PER.forEach(k => _rem.call(localStorage, k));
+    actId = null;
+    return await hydrate(realUid());
+  }
   async function changePassword(oldp, newp){
+    if(actId) return {err:"Indisponible en mode « Agir en tant que » : quittez d'abord ce mode."};
     const u = auth && auth.currentUser; if(!u) return {err:"Vous n'êtes pas connecté."};
     try{ await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, oldp)); await u.updatePassword(newp); return {ok:true}; }
     catch(e){ const c = (e && e.code) || ""; return {err: /wrong|invalid-credential/.test(c) ? "Le mot de passe actuel est incorrect." : "Impossible de modifier le mot de passe (" + c + ")."}; }
@@ -2369,7 +2386,7 @@ const head = [[
     }
     return out;
   }
-  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, fetchSchoolStates, createSchool:createUser, createUser, listAccounts, listRoles, setRole, resetSchool, deleteSchool};
+  window.UPCloud = {ok, loadPublic, login, restore, logout, refreshShared, changePassword, actAs, stopAct, fetchSchoolStates, createSchool:createUser, createUser, listAccounts, listRoles, setRole, resetSchool, deleteSchool};
 })();
 </script>
 
@@ -2479,8 +2496,9 @@ function fxFor(S){
   const F = fxLoad(), v = Math.max((S && S.fv != null) ? S.fv : F.ver, F.min || 1);
   return Object.assign({}, FX_DEF, F.hist[String(v)] || F.hist[String(F.ver)] || {});
 }
-function fxRun(id, X, ctx){ try{ return fxEval(X[id], ctx); }catch(e){ try{ return fxEval(FX_DEF[id], ctx); }catch(e2){ return ""; } } }
+function fxRun(id, X, ctx){ if(X[id] == null || String(X[id]).trim() === "") return ""; try{ return fxEval(X[id], ctx); }catch(e){ try{ return fxEval(FX_DEF[id], ctx); }catch(e2){ return ""; } } }
 function fxCheck(id, expr){
+  if(String(expr).trim() === "") return;   // formule supprimée : la colonne reste vide
   const v = {INS_G:12, INS_F:10, COMP_G:11, COMP_F:9, SEUIL_G:8, SEUIL_F:7, INS_T:22, COMP_T:20, SEUIL_T:15, PART_G:3, PART_F:2, PART_T:5, LIGNE:"MATHS"};
   const r = fxEval(expr, {vars:v, VAL:() => 5, COL:() => [8, 9]});
   if(!/^renf_/.test(id) && r !== "" && typeof r !== "number") throw new Error("doit donner un nombre");
@@ -2637,7 +2655,7 @@ function renderDashboard(){
     <div class="dtitle ${isE ? "caps" : ""}">${esc2(accName(a))}</div>${isE ? `<div class="dsub">Vous pouvez modifier ce nom</div>` : `<div class="dsub">${esc2(a.fonction || ROLE_LABELS[a.role] || "")}</div>`}</div>
     ${isE ? `<button class="icon-btn-w" data-go="name" title="Modifier le nom">${svg("pencil", 22)}</button>` : ""}
     <button class="icon-btn-w" id="btnLogout" title="Se déconnecter">${svg("logout", 22)}</button>`;
-  byId("btnLogout").addEventListener("click", () => askConfirm("Voulez-vous vraiment vous déconnecter ?", "Se déconnecter", async () => { await UPCloud.logout(); localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); }));
+  byId("btnLogout").addEventListener("click", () => askConfirm("Voulez-vous vraiment vous déconnecter ?", "Se déconnecter", async () => { ACT = null; showActBar(false); await UPCloud.logout(); localStorage.removeItem("up_session"); ME = null; window.UPCurrentSchoolName = ""; renderHome(); showView("view-public"); }));
 
   let h = "";
   const bs = backupStatus();
@@ -2865,7 +2883,6 @@ byId("btnFxSave").addEventListener("click", async () => {
   const F = fxLoad(), cur = Object.assign({}, FX_DEF, F.hist[String(F.ver)] || {}), next = {}, changed = [], err = m => { byId("fxErr").textContent = m; };
   for(const m of FX_META){
     const v = byId("fxList").querySelector('[data-fx="' + m.id + '"]').value.trim();
-    if(!v) return err("La formule « " + m.label + " » est vide.");
     try{ fxCheck(m.id, v); }catch(e){ return err("Formule « " + m.label + " » : " + e.message + "."); }
     next[m.id] = v; if(v !== cur[m.id]) changed.push(m.label);
   }
@@ -2883,6 +2900,31 @@ function showCred(nom, dir, tel, pw, target){
   box.querySelector(".cred-copy").addEventListener("click", () => { if(navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Message copié")); });
 }
 let acctCache = [];
+let ACT = null;   // {dev} tant que le dev agit au nom d'un autre compte
+function showActBar(on, label){
+  let b = byId("actBar");
+  if(!b){
+    b = document.createElement("div"); b.id = "actBar";
+    b.style.cssText = "display:none; position:fixed; top:0; left:0; right:0; z-index:1500; background:#b45309; color:#fff; padding:8px 12px; font-size:.85rem; font-weight:700; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 2px 8px rgba(0,0,0,.3);";
+    b.innerHTML = '<span id="actTxt"></span><button id="actStop" type="button" style="flex-shrink:0; padding:6px 12px; border:none; border-radius:14px; background:#fff; color:#b45309; font-weight:800; cursor:pointer;">Quitter</button>';
+    document.body.appendChild(b); b.querySelector("#actStop").addEventListener("click", stopActing);
+  }
+  b.style.display = on ? "flex" : "none"; document.body.style.paddingTop = on ? "46px" : "";
+  if(on) byId("actTxt").textContent = "Vous agissez au nom de : " + label;
+}
+async function startActing(id){
+  const target = allAccounts().find(x => x.id === id); if(!target){ alert("Compte introuvable."); return; }
+  let rd; try{ rd = await UPCloud.actAs(id); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); return; }
+  if(!ACT) ACT = {dev: ME};
+  const me2 = Object.assign({}, target, {role:rd.role, fonction:rd.fonction});
+  showActBar(true, accName(me2) + " (" + (ROLE_LABELS[rd.role] || rd.role) + ")");
+  enterDashboard(me2);
+}
+async function stopActing(){
+  if(!ACT) return; const dev = ACT.dev; ACT = null;
+  try{ await UPCloud.stopAct(); }catch(e){}
+  showActBar(false); enterDashboard(dev);
+}
 function roleOptions(sel){ return Object.keys(ROLE_LABELS).map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc2(ROLE_LABELS[k])}</option>`).join(""); }
 let usrCache = [];
 async function renderUsers(){
@@ -2897,7 +2939,7 @@ async function renderUsers(){
       ? `<div class="muted">Compte dev : tous les droits (non modifiable).</div>`
       : `<label>Rôle</label><select data-ur="${u.id}" style="width:100%; padding:10px; border:1.5px solid var(--line); border-radius:10px; font:inherit; background:#fff;">${roleOptions(cur)}</select>
          <label>Fonction</label><input type="text" data-uf="${u.id}" value="${esc2(fon)}" placeholder="Ex : Conseiller pédagogique">
-         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button class="btn small" data-usave="${u.id}">Enregistrer</button>${u.fixed ? "" : `<button class="btn small secondary" data-ureset="${u.id}">🔑 Nouveau mot de passe</button><button class="btn small secondary" data-udel="${u.id}">Supprimer</button>`}</div>`) + `</div>`;
+         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button class="btn small" data-usave="${u.id}">Enregistrer</button><button class="btn small secondary" data-uact="${u.id}">👁️ Agir en tant que</button>${u.fixed ? "" : `<button class="btn small secondary" data-ureset="${u.id}">🔑 Nouveau mot de passe</button><button class="btn small secondary" data-udel="${u.id}">Supprimer</button>`}</div>`) + `</div>`;
   }).join("");
   const find = id => usrCache.find(x => x.id === id);
   box.querySelectorAll("[data-usave]").forEach(b => b.addEventListener("click", async () => {
@@ -2905,6 +2947,7 @@ async function renderUsers(){
     if(role === "dev" && !(await uiConfirm("Donner TOUS les droits (rôle Dev) à « " + find(id).nom + " » ?"))) return;
     try{ await UPCloud.setRole(id, role, fon); toast("Rôle enregistré : s'applique à la prochaine connexion"); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
   }));
+  box.querySelectorAll("[data-uact]").forEach(b => b.addEventListener("click", () => startActing(b.dataset.uact)));
   box.querySelectorAll("[data-ureset]").forEach(b => b.addEventListener("click", async () => {
     const u = find(b.dataset.ureset); if(!(await uiConfirm("Générer un nouveau mot de passe pour « " + u.nom + " » ? L'ancien ne fonctionnera plus."))) return;
     try{ const r = await UPCloud.resetSchool(u.id); showCred(u.nom, u.pers, u.tel, r.pw, "usrCred"); byId("usrCred").scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){ alert("Échec : " + ((e && e.code) || "connexion ?")); }
